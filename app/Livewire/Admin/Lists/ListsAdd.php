@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Lists;
 
-use App\Models\CommitteeList;
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -66,13 +66,15 @@ class ListsAdd extends Component
         $infotext[] = $this->infotextDE;
         $infotext[] = $this->infotextEN;
 
-        CommitteeList::create([
+        AuditLog::insert('lists', [
             'name' => json_encode($name),
             'description' => json_encode($infotext),
             'election' => $this->election,
             'committee' => $this->committee,
             'seats' => $this->seats,
             'seats_deputy' => $this->seatsDeputy,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.added'));

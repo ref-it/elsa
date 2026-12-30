@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Candidates;
 
+use App\Support\AuditLog;
 use App\Support\CandidatePicture;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -144,7 +145,12 @@ class CandidatesEdit extends Component
         array_push($answers, $this->answersDE);
         array_push($answers, $this->answersEN);
 
-        DB::table('candidates')->where('id', $this->id)->update([
+        // A different address means a different person: whoever signs in with
+        // it takes the candidacy over, and the previous account loses it.
+        $previousEmail = DB::table('candidates')->where('id', $this->id)->value('email');
+        $owner = mb_strtolower((string) $previousEmail) === mb_strtolower($this->email) ? [] : ['student_id' => null];
+
+        AuditLog::update('candidates', $this->id, $owner + [
             'firstname' => $this->firstname,
             'lastname' => $this->lastname,
             'email' => $this->email,
@@ -173,9 +179,13 @@ class CandidatesEdit extends Component
             return;
         }
 
-        DB::table('candidates')->where('id', $this->id)->update([
+        $previous = DB::table('candidates')->where('id', $this->id)->value('picture');
+
+        AuditLog::update('candidates', $this->id, [
             'picture' => $picture,
         ]);
+
+        CandidatePicture::delete($previous);
 
         $this->pictureUrl = CandidatePicture::temporaryUrl($picture);
 
@@ -186,7 +196,7 @@ class CandidatesEdit extends Component
     {
         $picture = DB::table('candidates')->where('id', $this->id)->value('picture');
 
-        DB::table('candidates')->where('id', $this->id)->update([
+        AuditLog::update('candidates', $this->id, [
             'picture' => null,
         ]);
 

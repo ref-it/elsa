@@ -140,6 +140,9 @@ class Candidacy extends Component
 
         $this->validate();
 
+        $student = Realm::Student->student() ?? abort(403);
+        $student->claimCandidacies();
+
         $now = now();
 
         // One candidacy per person and committee in an election: submitting
@@ -148,10 +151,11 @@ class Candidacy extends Component
         $match = [
             'election' => $this->electionID,
             'committee' => $this->committee,
-            'email' => $this->email,
+            'student_id' => $student->id,
         ];
 
         $values = [
+            'email' => $this->email,
             'lastname' => $this->lastname,
             'firstname' => $this->firstname,
             'course' => $this->course,

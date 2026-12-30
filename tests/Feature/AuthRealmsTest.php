@@ -43,7 +43,7 @@ it('keeps the two tables apart', function (): void {
 
     expect($admin->getTable())->toBe('users')
         ->and($student->getTable())->toBe('students')
-        ->and(User::whereKey($student->getKey())->exists())->toBeFalse();
+        ->and(User::where('email', $student->email)->exists())->toBeFalse();
 });
 
 it('knows no realm beyond the two', function (): void {

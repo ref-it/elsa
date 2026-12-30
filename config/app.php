@@ -137,6 +137,9 @@ return [
         ],
     ],
 
+    // How long browsers are to insist on https, in seconds; 0 sends no HSTS header.
+    'hsts_max_age' => env('HSTS_MAX_AGE', 31536000),
+
     // Groups
     'group_election_commission' => env('GROUP_ELECTION_COMMISSION', 'wahlen'),
     'group_admin' => env('GROUP_ADMIN', 'admin'),

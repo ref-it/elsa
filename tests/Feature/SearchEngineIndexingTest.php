@@ -48,6 +48,18 @@ it('leaves the general information pages indexable', function (string $route, ar
 ]);
 
 it('keeps the pages with personal data out of search indexes', function (string $route, array $parameters): void {
+    // Results exist only once the votes are counted, the list only until then.
+    if ($route === 'public-results') {
+        DB::table('elections')->update(['all_votes_counted' => true]);
+        DB::table('results')->insert([
+            'election' => 1,
+            'committee' => 1,
+            'eligible_voters' => 10,
+            'ballots_cast' => 5,
+            'ballots_invalid' => 0,
+        ]);
+    }
+
     $this->get(route($route, $parameters))
         ->assertOk()
         ->assertHeader('X-Robots-Tag', Robots::DIRECTIVE)

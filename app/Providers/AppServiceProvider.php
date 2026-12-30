@@ -3,12 +3,14 @@
 namespace App\Providers;
 
 use App\Auth\Realm;
+use App\Http\Middleware\RequireRecentLogin;
 use App\Models\User;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerGates();
+
+        // Livewire repeats only the middleware it knows on its own requests.
+        Livewire::addPersistentMiddleware([RequireRecentLogin::class]);
 
         // Which login an unauthenticated visitor is sent to depends on where
         // they were headed: everything administrative is named "admin-...".

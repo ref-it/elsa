@@ -15,7 +15,7 @@ class UserFactory extends Factory
      * Define the model's default state.
      *
      * Users are only ever created through the OIDC callback, so there is no
-     * password: the token columns stand in for what the provider returns.
+     * password: the token stands in for what the provider returns.
      *
      * @return array<string, mixed>
      */
@@ -33,8 +33,6 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'groups' => json_encode([]),
             'avatar' => null,
-            'oidc_token' => Str::random(40),
-            'oidc_refresh_token' => Str::random(40),
             'oidc_id_token' => Str::random(40),
         ];
     }

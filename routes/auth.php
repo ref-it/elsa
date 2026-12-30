@@ -1,10 +1,13 @@
 <?php
 
 use App\Auth\Realm;
+use App\Auth\ReturnUrl;
 use App\Auth\SessionRegistry;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Laravel\Socialite\Two\InvalidStateException;
 
 /*
 |--------------------------------------------------------------------------
@@ -21,7 +24,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth/{realm}')->group(function (): void {
     Route::get('/login', function (Realm $realm) {
         // Store the requested URL in the session
-        session()->put('intended_url', url()->previous());
+        session()->put('intended_url', ReturnUrl::previous());
 
         // Redirect to this realm's OIDC provider for authentication
         return $realm->provider()
@@ -35,7 +38,15 @@ Route::prefix('auth/{realm}')->group(function (): void {
 
         // Get user information from the OIDC provider and update or create
         // the account in this realm's own table.
-        $oidcUser = $realm->provider()->stateless()->user();
+        //
+        // Deliberately not stateless(): the state ties the callback to the
+        // browser that started the login. Without it, a link carrying
+        // somebody else's code would sign the visitor into that account.
+        try {
+            $oidcUser = $realm->provider()->user();
+        } catch (InvalidStateException) {
+            abort(419);
+        }
 
         $model = $realm->model();
 
@@ -57,8 +68,6 @@ Route::prefix('auth/{realm}')->group(function (): void {
             'email' => $oidcUser->email,
             'groups' => json_encode($oidcUser->user['groups'] ?? []),
             'avatar' => $oidcUser->user['picture'] ?? null,
-            'oidc_token' => $oidcUser->token,
-            'oidc_refresh_token' => $oidcUser->refreshToken,
             'oidc_id_token' => $oidcUser->accessTokenResponseBody['id_token'],
         ])->save();
 
@@ -66,15 +75,26 @@ Route::prefix('auth/{realm}')->group(function (): void {
         // other realm untouched.
         Auth::guard($realm->guard())->login($account);
 
+        session([
+            $realm->loginAtKey() => now()->getTimestamp(),
+            $realm->sidKey() => $oidcUser->user['sid'] ?? null,
+        ]);
+
         // Redirect to the requested URL
         return redirect()->intended($intendedUrl);
     })->name('callback');
 
     Route::get('/logout', function (Realm $realm) {
-        $idToken = $realm->user()?->oidc_id_token;
+        try {
+            $idToken = $realm->user()?->oidc_id_token;
+        } catch (DecryptException) {
+            // Encrypted under a key we no longer have; log out here at least.
+            $idToken = null;
+        }
 
         // Log the account out of its own guard
         Auth::guard($realm->guard())->logout();
+        session()->forget([$realm->loginAtKey(), $realm->sidKey()]);
 
         if ($idToken === null) {
             return redirect('/');
@@ -82,7 +102,7 @@ Route::prefix('auth/{realm}')->group(function (): void {
 
         // Tell the OIDC provider to log out the user and redirect to the last
         // page visited in the application
-        return $realm->provider()->logout($idToken, url()->previous());
+        return $realm->provider()->logout($idToken, ReturnUrl::previous());
     })->name('logout');
 
     Route::post('/backchannel-logout', function (Request $request, Realm $realm) {
@@ -98,12 +118,16 @@ Route::prefix('auth/{realm}')->group(function (): void {
             return response()->json(['error' => 'invalid_token'], 400);
         }
 
-        $model = $realm->model();
+        // The token names the account, the provider's session, or both. Without
+        // an account only that one session ends - looking for an empty sub
+        // would match every account that has none yet.
+        if (! empty($claims['sub'])) {
+            $model = $realm->model();
 
-        SessionRegistry::forget(
-            $realm,
-            $model::where('oidc_sub', $claims['sub'] ?? null)->pluck('id')
-        );
+            SessionRegistry::forget($realm, $model::where('oidc_sub', $claims['sub'])->pluck('id'));
+        } else {
+            SessionRegistry::forgetSid($realm, (string) $claims['sid']);
+        }
 
         return response('', 200)->header('Cache-Control', 'no-cache, no-store');
     })->name('backchannel-logout');

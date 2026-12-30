@@ -58,6 +58,7 @@ return [
     'infotextDE' => 'Infotext (DE)',
     'infotextEN' => 'Infotext (EN)',
     'lastname' => 'Last name',
+    'ldapUnavailable' => 'The university directory (LDAP) is unavailable. Not all candidates were added.',
     'legalTexts' => 'Legal Texts',
     'list' => 'List',
     'lists' => 'Lists',

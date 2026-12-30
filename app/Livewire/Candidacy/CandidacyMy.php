@@ -22,7 +22,8 @@ class CandidacyMy extends Component
 
     public function render(): View
     {
-        $user = Realm::Student->user() ?? abort(403);
+        $student = Realm::Student->student() ?? abort(403);
+        $student->claimCandidacies();
 
         $now = date('Y-m-d H:i:s');
         $candidacies = DB::table('candidates')
@@ -36,7 +37,7 @@ class CandidacyMy extends Component
                 'elections.candidacy_edit_end',
                 'candidates.approved'
             )
-            ->where('email', $user->email)
+            ->where('candidates.student_id', $student->id)
             ->where('elections.candidacy_edit_begin', '<', $now)
             ->where('elections.candidacy_edit_end', '>', $now)
             ->get();

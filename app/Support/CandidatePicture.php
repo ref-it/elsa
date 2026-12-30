@@ -31,6 +31,12 @@ class CandidatePicture
     protected const MAX_INPUT_BYTES = 10 * 1024 * 1024;
 
     /**
+     * The most pixels an image may have. A few kilobytes can describe an image
+     * that takes gigabytes to decode; this still fits a 24 megapixel photo.
+     */
+    protected const MAX_PIXELS = 25_000_000;
+
+    /**
      * Store a picture cropped in the browser (a JPEG data URI) and return its
      * id, or null if it is not a usable image.
      */
@@ -40,10 +46,16 @@ class CandidatePicture
             return null;
         }
 
+        $base64 = Str::after($dataUri, 'base64,');
+
+        if (! self::isAcceptable($base64)) {
+            return null;
+        }
+
         $id = (string) Str::uuid();
 
         try {
-            $stored = Image::fromBase64(Str::after($dataUri, 'base64,'))
+            $stored = Image::fromBase64($base64)
                 ->scale(width: self::WIDTH)
                 ->toAvif()
                 ->quality(self::QUALITY)
@@ -53,6 +65,20 @@ class CandidatePicture
         }
 
         return $stored === false ? null : $id;
+    }
+
+    /**
+     * Reads the header only, before anything decodes the image: a JPEG, which
+     * is all the cropper sends, of a reasonable size.
+     */
+    protected static function isAcceptable(string $base64): bool
+    {
+        $data = base64_decode($base64, true);
+        $info = $data === false || $data === '' ? false : @getimagesizefromstring($data);
+
+        return $info !== false
+            && $info[2] === IMAGETYPE_JPEG
+            && $info[0] * $info[1] <= self::MAX_PIXELS;
     }
 
     /**

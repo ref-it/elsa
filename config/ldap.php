@@ -36,7 +36,8 @@ return [
             'base_dn' => env('UNI_LDAP_BASE', 'dc=local,dc=com'),
             'timeout' => env('UNI_LDAP_TIMEOUT', 5),
             'use_tls' => env('UNI_LDAP_TLS', false),
-            'use_starttls' => env('UNI_LDAP_STARTTLS', false),
+            // On unless the connection is ldaps:// already.
+            'use_starttls' => env('UNI_LDAP_STARTTLS', ! env('UNI_LDAP_TLS', false)),
             'use_sasl' => env('UNI_LDAP_SASL', false),
             'sasl_options' => [
                 // 'mech' => 'GSSAPI',

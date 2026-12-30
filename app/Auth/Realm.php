@@ -97,6 +97,33 @@ enum Realm: string
         return $user instanceof User || $user instanceof Student ? $user : null;
     }
 
+    /**
+     * The signed-in student, if this is the student realm.
+     */
+    public function student(): ?Student
+    {
+        $user = $this->user();
+
+        return $user instanceof Student ? $user : null;
+    }
+
+    /**
+     * The session key for when this realm's login happened.
+     */
+    public function loginAtKey(): string
+    {
+        return 'login_at_'.$this->value;
+    }
+
+    /**
+     * The session key for the provider's own session id (the "sid" claim),
+     * which a back-channel logout may name instead of the account.
+     */
+    public function sidKey(): string
+    {
+        return 'oidc_sid_'.$this->value;
+    }
+
     public function loginUrl(): string
     {
         return route('login', ['realm' => $this]);

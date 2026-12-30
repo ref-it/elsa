@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Admin\Elections;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -70,7 +70,7 @@ class ElectionsAdd extends Component
         array_push($infotext, $this->infotextDE);
         array_push($infotext, $this->infotextEN);
 
-        DB::table('elections')->insert([
+        AuditLog::insert('elections', [
             'name' => json_encode($name),
             'infotext' => json_encode($infotext),
             'public' => $this->public,

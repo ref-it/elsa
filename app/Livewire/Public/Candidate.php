@@ -27,6 +27,10 @@ class Candidate extends Component
             abort(403);
         }
 
+        // Until they are published, the candidates are not here - the sidebar
+        // hiding the link does not keep anyone from the address.
+        abort_unless($election->candidates_exist || $election->all_votes_counted, 404);
+
         $candidate = DB::table('candidates')
             ->select('lastname', 'firstname', 'picture', 'course', 'faculty', 'list', 'election', 'committee', 'approved', 'answers')
             ->where('id', $candidateID)

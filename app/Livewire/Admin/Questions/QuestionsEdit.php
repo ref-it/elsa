@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Questions;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,7 @@ class QuestionsEdit extends Component
         array_push($questions, $this->questionsDE);
         array_push($questions, $this->questionsEN);
 
-        DB::table('questions')->where('id', $this->id)->update([
+        AuditLog::update('questions', $this->id, [
             'questions' => json_encode($questions),
             'election' => $this->election,
             'committee' => $this->committee,

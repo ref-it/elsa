@@ -6,6 +6,7 @@ use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Everyone who signs in through the student identity provider: candidates,
@@ -31,8 +32,6 @@ class Student extends Authenticatable
         'email',
         'groups',
         'avatar',
-        'oidc_token',
-        'oidc_refresh_token',
         'oidc_id_token',
     ];
 
@@ -43,8 +42,40 @@ class Student extends Authenticatable
      */
     protected $hidden = [
         'remember_token',
-        'oidc_token',
-        'oidc_refresh_token',
         'oidc_id_token',
     ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'oidc_id_token' => 'encrypted',
+        ];
+    }
+
+    /**
+     * Takes over the candidacies the election commission entered by email
+     * before this account existed. From then on the account counts, so a
+     * changed or reassigned address no longer moves a candidacy.
+     */
+    public function claimCandidacies(): void
+    {
+        // Compared again in PHP: the database's collation treats "ü" and "u"
+        // alike, which would hand one person's candidacy to another.
+        $ids = DB::table('candidates')
+            ->whereNull('student_id')
+            ->whereRaw('LOWER(email) = LOWER(?)', [$this->email])
+            ->pluck('email', 'id')
+            ->filter(fn (string $email): bool => mb_strtolower($email) === mb_strtolower($this->email))
+            ->keys();
+
+        DB::table('candidates')
+            ->whereIn('id', $ids)
+            ->whereNull('student_id')
+            ->update(['student_id' => $this->id]);
+    }
 }

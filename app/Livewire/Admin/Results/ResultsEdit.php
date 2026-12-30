@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Results;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class ResultsEdit extends Component
     {
         $this->validate();
 
-        DB::table('results')->where('id', $this->id)->update([
+        AuditLog::update('results', $this->id, [
             'election' => $this->election,
             'committee' => $this->committee,
             'eligible_voters' => $this->eligibleVoters,

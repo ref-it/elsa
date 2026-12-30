@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Results;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class ResultsAdd extends Component
     {
         $this->validate();
 
-        DB::table('results')->insert([
+        AuditLog::insert('results', [
             'election' => $this->election,
             'committee' => $this->committee,
             'eligible_voters' => $this->eligibleVoters,

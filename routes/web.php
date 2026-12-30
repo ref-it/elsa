@@ -3,6 +3,7 @@
 use App\Auth\Realm;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ElectionsController;
+use App\Http\Middleware\RequireRecentLogin;
 use App\Livewire\Admin\Candidates\CandidatesAdd;
 use App\Livewire\Admin\Candidates\CandidatesEdit;
 use App\Livewire\Admin\Candidates\CandidatesIndex;
@@ -73,7 +74,7 @@ Route::group(['middleware' => ['auth:'.Realm::Student->guard()]], function (): v
 
 // Administration - the admin realm. The "can" middleware consults the gates,
 // which type-hint App\Models\User and therefore only ever answer for this one.
-Route::group(['middleware' => ['auth:'.Realm::Admin->guard()]], function (): void {
+Route::group(['middleware' => ['auth:'.Realm::Admin->guard(), RequireRecentLogin::class.':'.Realm::Admin->value]], function (): void {
     Route::get('/admin', [AdminController::class, 'forwardToElectionsIndex'])->name('admin-dashboard')->can('election-commission');
 
     Route::livewire('/admin/elections', ElectionsIndex::class)->name('admin-elections-index')->can('election-commission');

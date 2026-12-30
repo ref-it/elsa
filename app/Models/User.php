@@ -27,8 +27,6 @@ class User extends Authenticatable
         'email',
         'groups',
         'avatar',
-        'oidc_token',
-        'oidc_refresh_token',
         'oidc_id_token',
     ];
 
@@ -39,8 +37,6 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'remember_token',
-        'oidc_token',
-        'oidc_refresh_token',
         'oidc_id_token',
     ];
 
@@ -51,6 +47,8 @@ class User extends Authenticatable
      */
     protected function casts(): array
     {
-        return [];
+        return [
+            'oidc_id_token' => 'encrypted',
+        ];
     }
 }

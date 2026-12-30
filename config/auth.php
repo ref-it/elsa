@@ -133,4 +133,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Login Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Minutes after which an administrator has to sign in again, however active
+    | the session is. Group memberships are only read at login, so this is how
+    | long somebody removed from a group can keep their rights. 0 disables it.
+    |
+    */
+
+    'admin_login_lifetime' => env('ADMIN_LOGIN_LIFETIME', 120),
+
 ];

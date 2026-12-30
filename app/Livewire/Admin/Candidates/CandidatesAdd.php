@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Candidates;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -95,9 +96,10 @@ class CandidatesAdd extends Component
             try {
                 $entry = Entry::where('mail', '=', $candidate['email'])->first();
             } catch (LdapRecordException $e) {
-                Log::error('Connecting to LDAP failed.');
+                Log::error('Connecting to LDAP failed.', ['exception' => $e]);
+                Flux::toast(variant: 'danger', text: __('admin.ldapUnavailable'));
 
-                continue;
+                return;
             }
 
             if (! $entry) {
@@ -118,7 +120,7 @@ class CandidatesAdd extends Component
                 continue;
             }
 
-            DB::table('candidates')->insert([
+            AuditLog::insert('candidates', [
                 'election' => $this->election,
                 'committee' => $this->committee,
                 'lastname' => $entry->getFirstAttribute('sn'),

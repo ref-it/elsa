@@ -32,13 +32,17 @@ class CandidateList extends Component
         $committeeID = $request->committee;
 
         $election = DB::table('elections')
-            ->select('name', 'public', 'all_votes_counted')
+            ->select('name', 'public', 'candidates_exist', 'all_votes_counted')
             ->where('id', $electionID)
             ->firstOrFail();
 
         if (! $election->public) {
             abort(403);
         }
+
+        // Until they are published, the candidates are not here - the sidebar
+        // hiding the link does not keep anyone from the address.
+        abort_unless($election->candidates_exist || $election->all_votes_counted, 404);
 
         $committee = DB::table('committees')
             ->select('name', 'lists', 'seats', 'seats_deputy')

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Questions;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -67,7 +68,7 @@ class QuestionsAdd extends Component
         array_push($questions, $this->questionsDE);
         array_push($questions, $this->questionsEN);
 
-        DB::table('questions')->insert([
+        AuditLog::insert('questions', [
             'election' => $this->election,
             'committee' => $this->committee,
             'questions' => json_encode($questions),

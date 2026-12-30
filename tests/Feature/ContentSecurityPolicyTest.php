@@ -47,7 +47,7 @@ it('puts the nonce on every script and style tag it renders', function (): void 
 
     preg_match('/\'nonce-([^\']+)\'/', (string) $response->headers->get('Content-Security-Policy'), $matches);
 
-    expect($matches)->toHaveKey(1, 'the policy carries a nonce');
+    expect($matches)->toHaveKey(1);
 
     preg_match_all('/<(script|style)\b[^>]*>/i', $response->getContent(), $tags);
 

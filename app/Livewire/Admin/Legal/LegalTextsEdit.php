@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Legal;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -73,13 +74,17 @@ class LegalTextsEdit extends Component
         array_push($accessibility, $this->accessibilityDE);
         array_push($accessibility, $this->accessibilityEN);
 
-        DB::table('legal_texts')->updateOrInsert([
-            'id' => 1,
-        ], [
+        $legalTexts = [
             'imprint' => json_encode($imprint),
             'privacy' => json_encode($privacy),
             'accessibility' => json_encode($accessibility),
-        ]);
+        ];
+
+        if (DB::table('legal_texts')->where('id', 1)->exists()) {
+            AuditLog::update('legal_texts', 1, $legalTexts);
+        } else {
+            AuditLog::insert('legal_texts', ['id' => 1] + $legalTexts);
+        }
 
         Flux::toast(variant: 'success', text: __('admin.updated'));
     }

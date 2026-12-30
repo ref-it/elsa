@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use stdClass;
 
 #[Layout('layouts.form')]
 class CandidacyEdit extends Component
@@ -56,23 +57,7 @@ class CandidacyEdit extends Component
         $this->id = $id;
         $this->electionID = $election;
 
-        $candidate = DB::table('candidates')->where('id', $this->id)->firstOrFail();
-
-        // The URL names the election; a candidacy from another one is not here.
-        abort_if($candidate->election != $this->electionID, 404);
-
-        $candidateElection = DB::table('elections')->where('id', $candidate->election)->firstOrFail();
-
-        $now = date('Y-m-d H:i:s');
-        if (! ($now > $candidateElection->candidacy_edit_begin && $now < $candidateElection->candidacy_edit_end)) {
-            abort(403);
-        }
-
-        $user = Realm::Student->user() ?? abort(403);
-
-        if ($candidate->email != $user->email) {
-            abort(403);
-        }
+        $candidate = $this->authorizeEdit();
 
         $this->firstname = $candidate->firstname;
         $this->lastname = $candidate->lastname;
@@ -104,6 +89,36 @@ class CandidacyEdit extends Component
         if ($candidate->picture) {
             $this->pictureUrl = CandidatePicture::temporaryUrl($candidate->picture);
         }
+    }
+
+    /**
+     * A candidacy may be edited only by the person behind it, and only between
+     * candidacy_edit_begin and candidacy_edit_end of the election. Checked on
+     * mount and again by every action, so that a form left open past the
+     * deadline cannot be submitted.
+     */
+    protected function authorizeEdit(): stdClass
+    {
+        $student = Realm::Student->student() ?? abort(403);
+        $student->claimCandidacies();
+
+        $candidate = DB::table('candidates')->where('id', $this->id)->firstOrFail();
+
+        // The URL names the election; a candidacy from another one is not here.
+        abort_if($candidate->election != $this->electionID, 404);
+
+        $candidateElection = DB::table('elections')->where('id', $candidate->election)->firstOrFail();
+
+        $now = date('Y-m-d H:i:s');
+        if (! ($now > $candidateElection->candidacy_edit_begin && $now < $candidateElection->candidacy_edit_end)) {
+            abort(403);
+        }
+
+        if ($candidate->student_id !== $student->id) {
+            abort(403);
+        }
+
+        return $candidate;
     }
 
     /**
@@ -149,6 +164,8 @@ class CandidacyEdit extends Component
 
     public function save(): void
     {
+        $this->authorizeEdit();
+
         $this->validate();
 
         $answers = [];
@@ -164,6 +181,8 @@ class CandidacyEdit extends Component
 
     public function saveImage(): void
     {
+        $this->authorizeEdit();
+
         $picture = CandidatePicture::store($this->imageCropped);
 
         if (! $picture) {
@@ -172,9 +191,13 @@ class CandidacyEdit extends Component
             return;
         }
 
+        $previous = DB::table('candidates')->where('id', $this->id)->value('picture');
+
         DB::table('candidates')->where('id', $this->id)->update([
             'picture' => $picture,
         ]);
+
+        CandidatePicture::delete($previous);
 
         $this->pictureUrl = CandidatePicture::temporaryUrl($picture);
 
@@ -183,6 +206,8 @@ class CandidacyEdit extends Component
 
     public function removeImage(): void
     {
+        $this->authorizeEdit();
+
         $picture = DB::table('candidates')->where('id', $this->id)->value('picture');
 
         DB::table('candidates')->where('id', $this->id)->update([

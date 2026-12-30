@@ -63,6 +63,7 @@ return [
     'infotextDE' => 'Infotext (DE)',
     'infotextEN' => 'Infotext (EN)',
     'lastname' => 'Nachname',
+    'ldapUnavailable' => 'Das Universitätsverzeichnis (LDAP) ist nicht erreichbar. Es wurden nicht alle Kandidierenden hinzugefügt.',
     'legalTexts' => 'Rechtliches',
     'list' => 'Liste',
     'lists' => 'Listen',

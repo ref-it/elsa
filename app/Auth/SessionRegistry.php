@@ -26,7 +26,7 @@ class SessionRegistry
     {
         $ids = collect($ids)->map(fn ($id): string => (string) $id)->all();
 
-        if ($ids === [] || ! Schema::hasTable('sessions')) {
+        if ($ids === []) {
             return 0;
         }
 
@@ -36,14 +36,34 @@ class SessionRegistry
             return 0;
         }
 
-        $key = $guard->getName();
+        return self::forgetWhere($guard->getName(), $ids);
+    }
+
+    /**
+     * Ends the session that belongs to one session at the identity provider.
+     *
+     * @return int the number of sessions ended
+     */
+    public static function forgetSid(Realm $realm, string $sid): int
+    {
+        return $sid === '' ? 0 : self::forgetWhere($realm->sidKey(), [$sid]);
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     */
+    private static function forgetWhere(string $key, array $values): int
+    {
+        if (! Schema::hasTable('sessions')) {
+            return 0;
+        }
 
         $stale = [];
 
         foreach (DB::table('sessions')->select('id', 'payload')->cursor() as $session) {
             $payload = self::decode($session->payload);
 
-            if (in_array((string) ($payload[$key] ?? ''), $ids, true)) {
+            if (in_array((string) ($payload[$key] ?? ''), $values, true)) {
                 $stale[] = $session->id;
             }
         }

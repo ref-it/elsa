@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Committees;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,7 @@ class CommitteesAdd extends Component
         array_push($infotext, $this->infotextDE);
         array_push($infotext, $this->infotextEN);
 
-        DB::table('committees')->insert([
+        AuditLog::insert('committees', [
             'name' => json_encode($name),
             'description' => json_encode($infotext),
             'seats' => $this->seats,

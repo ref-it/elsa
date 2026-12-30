@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Courses;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class CoursesEdit extends Component
         array_push($name, $this->nameDE);
         array_push($name, $this->nameEN);
 
-        DB::table('courses')->where('id', $this->id)->update([
+        AuditLog::update('courses', $this->id, [
             'name' => json_encode($name),
             'elections' => json_encode(array_map('intval', $this->courseElections)),
             'active' => $this->active,

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Faculties;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ class FacultiesAdd extends Component
         array_push($name, $this->nameDE);
         array_push($name, $this->nameEN);
 
-        DB::table('faculties')->insert([
+        AuditLog::insert('faculties', [
             'name' => json_encode($name),
             'elections' => json_encode(array_map('intval', $this->facultyElections)),
             'active' => $this->active,

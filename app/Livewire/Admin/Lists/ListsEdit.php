@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Lists;
 
+use App\Support\AuditLog;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +87,7 @@ class ListsEdit extends Component
         array_push($infotext, $this->infotextDE);
         array_push($infotext, $this->infotextEN);
 
-        DB::table('lists')->where('id', $this->id)->update([
+        AuditLog::update('lists', $this->id, [
             'name' => json_encode($name),
             'description' => json_encode($infotext),
             'election' => $this->election,
