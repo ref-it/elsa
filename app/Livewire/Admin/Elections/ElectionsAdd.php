@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Elections;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -24,19 +25,22 @@ class ElectionsAdd extends Component
 
     public bool $allVotesCounted = false;
 
-    public $candidacyBegin;
+    public ?string $candidacyBegin = null;
 
-    public $candidacyEnd;
+    public ?string $candidacyEnd = null;
 
-    public $candidacyEditBegin;
+    public ?string $candidacyEditBegin = null;
 
-    public $candidacyEditEnd;
+    public ?string $candidacyEditEnd = null;
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.admin.elections.elections-add');
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -54,7 +58,7 @@ class ElectionsAdd extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -66,16 +70,18 @@ class ElectionsAdd extends Component
         array_push($infotext, $this->infotextDE);
         array_push($infotext, $this->infotextEN);
 
-        DB::table('elections')->updateOrInsert([
+        DB::table('elections')->insert([
             'name' => json_encode($name),
             'infotext' => json_encode($infotext),
             'public' => $this->public,
             'candidates_exist' => $this->candidatesExist,
             'all_votes_counted' => $this->allVotesCounted,
-            'candidacy_begin' => $this->candidacyBegin,
-            'candidacy_end' => $this->candidacyEnd,
-            'candidacy_edit_begin' => $this->candidacyEditBegin,
-            'candidacy_edit_end' => $this->candidacyEditEnd,
+            'candidacy_begin' => $this->candidacyBegin ?: null,
+            'candidacy_end' => $this->candidacyEnd ?: null,
+            'candidacy_edit_begin' => $this->candidacyEditBegin ?: null,
+            'candidacy_edit_end' => $this->candidacyEditEnd ?: null,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.added'));

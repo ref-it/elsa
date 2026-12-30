@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Legal;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -22,6 +23,23 @@ class LegalTextsEdit extends Component
 
     public string $accessibilityEN = '';
 
+    public function mount(): void
+    {
+        // The row is created on first save, so it may not exist yet.
+        $legalTexts = DB::table('legal_texts')->where('id', 1)->first();
+        if ($legalTexts !== null) {
+            $this->imprintDE = json_decode($legalTexts->imprint)[0];
+            $this->imprintEN = json_decode($legalTexts->imprint)[1];
+            $this->privacyDE = json_decode($legalTexts->privacy)[0];
+            $this->privacyEN = json_decode($legalTexts->privacy)[1];
+            $this->accessibilityDE = json_decode($legalTexts->accessibility)[0];
+            $this->accessibilityEN = json_decode($legalTexts->accessibility)[1];
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -34,20 +52,12 @@ class LegalTextsEdit extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
-        $legalTexts = DB::table('legal_texts')->where('id', 1)->first();
-        $this->imprintDE = json_decode($legalTexts->imprint)[0];
-        $this->imprintEN = json_decode($legalTexts->imprint)[1];
-        $this->privacyDE = json_decode($legalTexts->privacy)[0];
-        $this->privacyEN = json_decode($legalTexts->privacy)[1];
-        $this->accessibilityDE = json_decode($legalTexts->accessibility)[0];
-        $this->accessibilityEN = json_decode($legalTexts->accessibility)[1];
-
         return view('livewire.admin.legal.legal-texts-edit');
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 

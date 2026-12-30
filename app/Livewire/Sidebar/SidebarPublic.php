@@ -3,13 +3,14 @@
 namespace App\Livewire\Sidebar;
 
 use DateTime;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class SidebarPublic extends Component
 {
-    public function render(Request $request)
+    public function render(Request $request): View
     {
         $electionState = DB::table('elections')
             ->select(
@@ -21,7 +22,7 @@ class SidebarPublic extends Component
                 'candidacy_edit_end'
             )
             ->where('id', $request->election)
-            ->first();
+            ->firstOrFail();
 
         $committees = DB::table('committees')
             ->select('id', 'name')

@@ -2,12 +2,23 @@
 
 namespace App\Livewire\Head;
 
-use Livewire\Component;
+use App\Auth\Realm;
 
-class HeadAdmin extends Component
+/**
+ * The administration navbar: pinned to the admin realm.
+ */
+class HeadAdmin extends Head
 {
-    public function render()
+    /**
+     * @return view-string
+     */
+    protected function view(): string
     {
-        return view('livewire.head.head-admin');
+        return 'livewire.head.head-admin';
+    }
+
+    protected function realm(): ?Realm
+    {
+        return Realm::Admin;
     }
 }

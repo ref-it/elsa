@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Committees;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -18,10 +19,11 @@ class CommitteesAdd extends Component
 
     public string $infotextEN = '';
 
-    public int $seats = 0;
+    public ?int $seats = 0;
 
-    public int $seatsDeputy = 0;
+    public ?int $seatsDeputy = 0;
 
+    /** @var array<int, int|string> */
     public array $committeeElections = [];
 
     public bool $lists = false;
@@ -30,8 +32,11 @@ class CommitteesAdd extends Component
 
     public bool $active = true;
 
-    public int $priority = 10;
+    public ?int $priority = 10;
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -39,18 +44,18 @@ class CommitteesAdd extends Component
             'nameEN' => 'required|string|max:255',
             'infotextDE' => 'nullable|string',
             'infotextEN' => 'nullable|string',
-            'seats' => 'integer|min:0',
-            'seatsDeputy' => 'integer|min:0',
+            'seats' => 'required|integer|min:0',
+            'seatsDeputy' => 'required|integer|min:0',
             'committeeElections' => 'array',
             'committeeElections.*' => 'exists:elections,id',
             'lists' => 'boolean',
             'listsQuoted' => 'boolean',
             'active' => 'boolean',
-            'priority' => 'integer|min:0',
+            'priority' => 'required|integer|min:0',
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
 
@@ -59,7 +64,7 @@ class CommitteesAdd extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -71,7 +76,7 @@ class CommitteesAdd extends Component
         array_push($infotext, $this->infotextDE);
         array_push($infotext, $this->infotextEN);
 
-        DB::table('committees')->updateOrInsert([
+        DB::table('committees')->insert([
             'name' => json_encode($name),
             'description' => json_encode($infotext),
             'seats' => $this->seats,
@@ -81,6 +86,8 @@ class CommitteesAdd extends Component
             'lists_quoted' => $this->listsQuoted,
             'active' => $this->active,
             'priority' => $this->priority,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.added'));

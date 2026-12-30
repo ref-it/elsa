@@ -3,6 +3,7 @@
 namespace App\Livewire\Public;
 
 use App\Support\CandidatePicture;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -11,7 +12,7 @@ use Livewire\Component;
 #[Layout('layouts.public')]
 class Candidate extends Component
 {
-    public function render(Request $request)
+    public function render(Request $request): View
     {
         $electionID = $request->election;
         $candidateID = $request->id;
@@ -20,23 +21,23 @@ class Candidate extends Component
         $election = DB::table('elections')
             ->select('name', 'public', 'candidates_exist', 'all_votes_counted')
             ->where('id', $electionID)
-            ->first();
+            ->firstOrFail();
 
         if (! $election->public) {
-            abort('403');
+            abort(403);
         }
 
         $candidate = DB::table('candidates')
-            ->select('lastname', 'firstname', 'picture', 'course', 'faculty', 'list', 'election', 'committee', 'approved')
+            ->select('lastname', 'firstname', 'picture', 'course', 'faculty', 'list', 'election', 'committee', 'approved', 'answers')
             ->where('id', $candidateID)
-            ->first();
+            ->firstOrFail();
 
         if (! $candidate->approved) {
-            abort('403');
+            abort(403);
         }
 
         if ($electionID != $candidate->election || $committeeID != $candidate->committee) {
-            abort('404');
+            abort(404);
         }
 
         $pictureUrl = CandidatePicture::temporaryUrl($candidate->picture);
@@ -44,53 +45,38 @@ class Candidate extends Component
         $courseName = DB::table('courses')
             ->select('name')
             ->where('id', $candidate->course)
-            ->first();
+            ->firstOrFail();
 
         $facultyName = DB::table('faculties')
             ->select('name')
             ->where('id', $candidate->faculty)
-            ->first();
+            ->firstOrFail();
 
         $committee = DB::table('committees')
             ->select('name', 'lists')
             ->where('id', $committeeID)
-            ->first();
+            ->firstOrFail();
 
-        if ($candidate->list) {
-            $listName = DB::table('lists')
-                ->select('name')
-                ->where('id', $candidate->list)
-                ->first();
-        } else {
-            $listName = '';
-        }
+        // The list may have been deleted since; the page then shows none.
+        $listName = $candidate->list
+            ? DB::table('lists')->select('name')->where('id', $candidate->list)->first()
+            : null;
 
-        $committeeLists = DB::table('committees')
-            ->select('lists')
-            ->where('id', $candidate->committee)
-            ->first();
-
+        // Questions are optional: without them there is nothing to answer.
         $questionsDB = DB::table('questions')
             ->select('questions')
             ->where('election', $electionID)
             ->where('committee', $candidate->committee)
             ->first();
 
-        if ($questionsDB->questions != null) {
-            $questions = json_decode($questionsDB->questions, true);
-        } else {
-            $questions = [];
+        $questions = json_decode($questionsDB->questions ?? '', true);
+        if (! is_array($questions)) {
+            $questions = [[], []];
         }
 
-        $answersDB = DB::table('candidates')
-            ->select('answers')
-            ->where('id', $candidateID)
-            ->first();
-
-        if ($answersDB->answers != null) {
-            $answers = json_decode($answersDB->answers, true);
-        } else {
-            $answers = [];
+        $answers = json_decode($candidate->answers ?? '', true);
+        if (! is_array($answers)) {
+            $answers = [[], []];
         }
 
         return view('livewire.public.candidate', [
@@ -103,7 +89,7 @@ class Candidate extends Component
             'courseName' => json_decode($courseName->name, true),
             'facultyName' => json_decode($facultyName->name, true),
             'listName' => $listName,
-            'committeeHasLists' => $committeeLists->lists,
+            'committeeHasLists' => $committee->lists,
             'questions' => $questions,
             'answers' => $answers,
             'candidatesExist' => $election->candidates_exist,

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Candidates;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -12,17 +13,17 @@ class CandidatesIndex extends Component
 {
     use WithPagination;
 
-    public $lastname;
+    public string $lastname = '';
 
-    public $firstname;
+    public string $firstname = '';
 
-    public $election;
+    public ?string $election = null;
 
-    public $faculty;
+    public ?string $faculty = null;
 
-    public $committee;
+    public ?string $committee = null;
 
-    public function render()
+    public function render(): View
     {
         $query = DB::table('candidates')
             ->join('elections', 'candidates.election', '=', 'elections.id')

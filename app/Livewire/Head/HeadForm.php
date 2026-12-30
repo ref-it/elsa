@@ -2,12 +2,23 @@
 
 namespace App\Livewire\Head;
 
-use Livewire\Component;
+use App\Auth\Realm;
 
-class HeadForm extends Component
+/**
+ * The navbar of the form layout.
+ */
+class HeadForm extends Head
 {
-    public function render()
+    /**
+     * @return view-string
+     */
+    protected function view(): string
     {
-        return view('livewire.head.head-form');
+        return 'livewire.head.head-form';
+    }
+
+    protected function realm(): ?Realm
+    {
+        return null;
     }
 }

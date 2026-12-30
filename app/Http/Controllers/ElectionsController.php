@@ -2,29 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
 class ElectionsController extends Controller
 {
-    public function forwardToCurrentElection()
+    public function forwardToCurrentElection(): RedirectResponse
     {
-        $latestElectionID = DB::table('elections')
-            ->select('id')
-            ->orderByDesc('id')
-            ->limit(1)
-            ->get();
-
-        return redirect()->route('public-infos', ['election' => json_decode($latestElectionID, true)[0]['id']]);
+        return redirect()->route('public-infos', ['election' => $this->latestElectionID()]);
     }
 
-    public function forwardToCurrentCandidacy()
+    public function forwardToCurrentCandidacy(): RedirectResponse
     {
-        $latestElectionID = DB::table('elections')
-            ->select('id')
-            ->orderByDesc('id')
-            ->limit(1)
-            ->get();
+        return redirect()->route('candidacy', ['election' => $this->latestElectionID()]);
+    }
 
-        return redirect()->route('candidacy', ['election' => json_decode($latestElectionID, true)[0]['id']]);
+    private function latestElectionID(): int
+    {
+        $id = DB::table('elections')->max('id');
+
+        abort_if($id === null, 404);
+
+        return (int) $id;
     }
 }

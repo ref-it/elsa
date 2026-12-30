@@ -2,12 +2,23 @@
 
 namespace App\Livewire\Head;
 
-use Livewire\Component;
+use App\Auth\Realm;
 
-class HeadPublic extends Component
+/**
+ * The navbar of the public pages, where a guest is a prospective candidate.
+ */
+class HeadPublic extends Head
 {
-    public function render()
+    /**
+     * @return view-string
+     */
+    protected function view(): string
     {
-        return view('livewire.head.head-public');
+        return 'livewire.head.head-public';
+    }
+
+    protected function realm(): ?Realm
+    {
+        return null;
     }
 }

@@ -34,11 +34,4 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-
-    'openidconnect' => [
-        'client_id' => env('OIDC_CLIENT_ID'),
-        'client_secret' => env('OIDC_CLIENT_SECRET'),
-        'redirect' => env('OIDC_REDIRECT_URI'),
-        'base_url' => env('OIDC_BASE_URL'),
-    ],
 ];

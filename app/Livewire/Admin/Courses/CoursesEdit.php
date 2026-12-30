@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Courses;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -19,23 +19,24 @@ class CoursesEdit extends Component
 
     public string $nameEN;
 
+    /** @var array<int, int|string> */
     public array $courseElections;
 
     public bool $active;
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
-    }
+        $this->id = $id;
 
-    public function render()
-    {
-        $course = DB::table('courses')->where('id', $this->id)->first();
+        $course = DB::table('courses')->where('id', $this->id)->firstOrFail();
         $this->nameDE = json_decode($course->name)[0];
         $this->nameEN = json_decode($course->name)[1];
         $this->courseElections = json_decode($course->elections);
         $this->active = $course->active;
+    }
 
+    public function render(): View
+    {
         $elections = DB::table('elections')->orderByDesc('id')->get();
 
         return view('livewire.admin.courses.courses-edit', [
@@ -43,6 +44,9 @@ class CoursesEdit extends Component
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -54,7 +58,7 @@ class CoursesEdit extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -64,7 +68,7 @@ class CoursesEdit extends Component
 
         DB::table('courses')->where('id', $this->id)->update([
             'name' => json_encode($name),
-            'elections' => json_encode($this->courseElections),
+            'elections' => json_encode(array_map('intval', $this->courseElections)),
             'active' => $this->active,
         ]);
 

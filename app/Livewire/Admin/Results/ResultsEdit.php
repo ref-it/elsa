@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Results;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -15,16 +15,19 @@ class ResultsEdit extends Component
     #[Locked]
     public int $id;
 
-    public int $election;
+    public ?int $election = null;
 
-    public int $committee;
+    public ?int $committee = null;
 
-    public int $eligibleVoters;
+    public ?int $eligibleVoters = null;
 
-    public int $ballotsCast;
+    public ?int $ballotsCast = null;
 
-    public int $ballotsInvalid;
+    public ?int $ballotsInvalid = null;
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -36,20 +39,20 @@ class ResultsEdit extends Component
         ];
     }
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
-    }
+        $this->id = $id;
 
-    public function render()
-    {
-        $results = DB::table('results')->where('id', $this->id)->first();
+        $results = DB::table('results')->where('id', $this->id)->firstOrFail();
         $this->election = $results->election;
         $this->committee = $results->committee;
         $this->eligibleVoters = $results->eligible_voters;
         $this->ballotsCast = $results->ballots_cast;
         $this->ballotsInvalid = $results->ballots_invalid;
+    }
 
+    public function render(): View
+    {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
 
@@ -59,7 +62,7 @@ class ResultsEdit extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 

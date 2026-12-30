@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Questions;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -10,15 +11,17 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class QuestionsAdd extends Component
 {
-    public $election = '';
+    public ?string $election = '';
 
-    public $committee = '';
+    public ?string $committee = '';
 
-    public $questionsDE = [''];
+    /** @var array<int, string|null> */
+    public array $questionsDE = [''];
 
-    public $questionsEN = [''];
+    /** @var array<int, string|null> */
+    public array $questionsEN = [''];
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
@@ -29,18 +32,21 @@ class QuestionsAdd extends Component
         ]);
     }
 
-    public function addQuestion()
+    public function addQuestion(): void
     {
         array_push($this->questionsDE, '');
         array_push($this->questionsEN, '');
     }
 
-    public function removeQuestion(int $index)
+    public function removeQuestion(int $index): void
     {
         array_splice($this->questionsDE, $index, 1);
         array_splice($this->questionsEN, $index, 1);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -53,7 +59,7 @@ class QuestionsAdd extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -61,10 +67,12 @@ class QuestionsAdd extends Component
         array_push($questions, $this->questionsDE);
         array_push($questions, $this->questionsEN);
 
-        DB::table('questions')->updateOrInsert([
+        DB::table('questions')->insert([
             'election' => $this->election,
             'committee' => $this->committee,
             'questions' => json_encode($questions),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.added'));

@@ -15,8 +15,9 @@ class LanguageMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Only languages the application ships; anything else falls back.
         $language = session('language');
-        if ($language == '') {
+        if (! is_string($language) || ! array_key_exists($language, (array) config('app.locales'))) {
             $language = 'de';
         }
         app()->setLocale($language);

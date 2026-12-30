@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Questions;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -15,22 +15,27 @@ class QuestionsEdit extends Component
     #[Locked]
     public int $id;
 
-    public int $election;
+    public ?int $election = null;
 
-    public int $committee;
+    public ?int $committee = null;
 
-    public array $questionsDE;
+    /** @var array<int, string|null> */
+    public array $questionsDE = [];
 
-    public array $questionsEN;
+    /** @var array<int, string|null> */
+    public array $questionsEN = [];
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
+        $this->id = $id;
 
         $questions = DB::table('questions')
-            ->select('questions')
+            ->select('questions', 'election', 'committee')
             ->where('id', $this->id)
-            ->first();
+            ->firstOrFail();
+
+        $this->election = $questions->election;
+        $this->committee = $questions->committee;
 
         if ($questions->questions) {
             $this->questionsDE = json_decode($questions->questions)[0];
@@ -38,7 +43,7 @@ class QuestionsEdit extends Component
         }
     }
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
@@ -49,18 +54,21 @@ class QuestionsEdit extends Component
         ]);
     }
 
-    public function addQuestion()
+    public function addQuestion(): void
     {
         array_push($this->questionsDE, '');
         array_push($this->questionsEN, '');
     }
 
-    public function removeQuestion(int $index)
+    public function removeQuestion(int $index): void
     {
         array_splice($this->questionsDE, $index, 1);
         array_splice($this->questionsEN, $index, 1);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -73,7 +81,7 @@ class QuestionsEdit extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 

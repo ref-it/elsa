@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Student;
 use App\Models\User;
 
 return [
@@ -38,9 +39,22 @@ return [
     */
 
     'guards' => [
+        /*
+         * One guard per App\Auth\Realm. The guard name is also the key the
+         * login is stored under in the session, so the two logins live side
+         * by side without ever being able to stand in for one another. The
+         * admin guard is the default: that is the one the "can" route
+         * middleware and the @can directive ask. It keeps the name "web"
+         * because Laravel merges a guard of that name in regardless.
+         */
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+        ],
+
+        'student' => [
+            'driver' => 'session',
+            'provider' => 'students',
         ],
     ],
 
@@ -65,6 +79,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'students' => [
+            'driver' => 'eloquent',
+            'model' => env('AUTH_STUDENT_MODEL', Student::class),
         ],
 
         // 'users' => [

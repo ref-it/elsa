@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Results;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -12,11 +13,11 @@ class ResultsIndex extends Component
 {
     use WithPagination;
 
-    public $election = '';
+    public ?string $election = '';
 
-    public $committee = '';
+    public ?string $committee = '';
 
-    public function render()
+    public function render(): View
     {
         $query = DB::table('results')
             ->join('elections', 'results.election', '=', 'elections.id')

@@ -2,14 +2,15 @@
 
 namespace App\Livewire\Candidacy;
 
+use App\Auth\Realm;
 use App\Mail\CandidacyReceived;
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('layouts.form')]
@@ -27,31 +28,78 @@ class Candidacy extends Component
     #[Locked]
     public string $email;
 
-    #[Validate('required')]
-    public $faculty;
+    public ?int $faculty = null;
 
-    #[Validate('required')]
-    public $course;
+    public ?int $course = null;
 
-    #[Validate('required')]
-    public $committee;
+    public ?int $committee = null;
 
-    public $list;
+    public ?int $list = null;
 
-    public function mount(Request $request)
+    public function mount(int $election): void
     {
-        $this->electionID = $request->election;
+        $this->electionID = $election;
+
+        $this->ensureCandidacyIsOpen();
     }
 
-    public function render(Request $request)
+    /**
+     * A list belongs to one committee, so a new committee voids the choice.
+     */
+    public function updatedCommittee(): void
     {
-        $this->firstname = auth()->user()->firstname;
-        $this->lastname = auth()->user()->lastname;
-        $this->email = auth()->user()->email;
+        $this->list = null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        return [
+            'faculty' => ['required', Rule::exists('faculties', 'id')->where('active', true)],
+            'course' => ['required', Rule::exists('courses', 'id')->where('active', true)],
+            'committee' => [
+                'required',
+                Rule::exists('committees', 'id')->where(
+                    fn ($query) => $query->whereJsonContains('elections', $this->electionID)
+                ),
+            ],
+            'list' => [
+                'nullable',
+                Rule::exists('lists', 'id')
+                    ->where('election', $this->electionID)
+                    ->where('committee', $this->committee),
+            ],
+        ];
+    }
+
+    /**
+     * Candidacies are accepted only between candidacy_begin and candidacy_end
+     * of the election. Checked on mount and again on save, so that a form
+     * left open past the deadline cannot be submitted.
+     */
+    protected function ensureCandidacyIsOpen(): void
+    {
+        $election = DB::table('elections')->where('id', $this->electionID)->firstOrFail();
+
+        $now = date('Y-m-d H:i:s');
+        if (! ($now > $election->candidacy_begin && $now < $election->candidacy_end)) {
+            abort(403);
+        }
+    }
+
+    public function render(): View
+    {
+        $user = Realm::Student->user() ?? abort(403);
+
+        $this->firstname = $user->firstname;
+        $this->lastname = $user->lastname;
+        $this->email = $user->email;
 
         $committees = DB::table('committees')
             ->select('id', 'name')
-            ->whereJsonContains('elections', (int) $this->electionID)
+            ->whereJsonContains('elections', $this->electionID)
             ->orderBy('id', 'asc')
             ->get();
 
@@ -73,12 +121,7 @@ class Candidacy extends Component
             ->orderByDesc('id')
             ->get();
 
-        $election = DB::table('elections')->where('id', $this->electionID)->first();
-
-        $now = date('Y-m-d H:i:s');
-        if (! ($now > $election->candidacy_begin && $now < $election->candidacy_end)) {
-            abort('403');
-        }
+        $election = DB::table('elections')->where('id', $this->electionID)->firstOrFail();
 
         return view('livewire.candidacy.candidacy', [
             'election' => $election,
@@ -91,21 +134,45 @@ class Candidacy extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
+        $this->ensureCandidacyIsOpen();
+
         $this->validate();
 
-        DB::table('candidacies')->updateOrInsert([
+        $now = now();
+
+        // One candidacy per person and committee in an election: submitting
+        // again updates the studies and the list instead of adding a
+        // duplicate. Approval, answers and picture are left as they are.
+        $match = [
             'election' => $this->electionID,
+            'committee' => $this->committee,
+            'email' => $this->email,
+        ];
+
+        $values = [
             'lastname' => $this->lastname,
             'firstname' => $this->firstname,
-            'email' => $this->email,
-            'committee' => $this->committee,
+            'course' => $this->course,
+            'faculty' => $this->faculty,
             'list' => $this->list,
-        ]);
+            'updated_at' => $now,
+        ];
+
+        if (DB::table('candidates')->where($match)->exists()) {
+            DB::table('candidates')->where($match)->update($values);
+        } else {
+            DB::table('candidates')->insert($match + $values + [
+                'resigned' => false,
+                'approved' => false,
+                'candidacy_received' => $now,
+                'created_at' => $now,
+            ]);
+        }
 
         Flux::toast(variant: 'success', text: __('candidacy.candidacySubmitted'));
 
-        Mail::to($this->email)->send(new CandidacyReceived);
+        Mail::to($this->email)->send(new CandidacyReceived($this->electionID));
     }
 }

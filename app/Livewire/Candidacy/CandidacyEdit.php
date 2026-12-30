@@ -2,9 +2,10 @@
 
 namespace App\Livewire\Candidacy;
 
+use App\Auth\Realm;
 use App\Support\CandidatePicture;
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -35,35 +36,42 @@ class CandidacyEdit extends Component
 
     public ?int $list = null;
 
+    /** @var array<int, string|null> */
     public array $answersDE = [];
 
+    /** @var array<int, string|null> */
     public array $answersEN = [];
 
     public ?int $votes;
 
     public bool $resigned;
 
-    public $picture;
+    public ?string $pictureUrl = null;
 
-    public $pictureUrl;
+    /** The cropped picture as a JPEG data URI, set by the cropper in app.js. */
+    public ?string $imageCropped = null;
 
-    public $imageCropped;
-
-    public function mount(Request $request)
+    public function mount(int $id, int $election): void
     {
-        $this->id = $request->id;
-        $this->elecitonID = $request->election;
+        $this->id = $id;
+        $this->electionID = $election;
 
-        $candidate = DB::table('candidates')->where('id', $this->id)->first();
-        $election = DB::table('elections')->where('id', $candidate->election)->first();
+        $candidate = DB::table('candidates')->where('id', $this->id)->firstOrFail();
+
+        // The URL names the election; a candidacy from another one is not here.
+        abort_if($candidate->election != $this->electionID, 404);
+
+        $candidateElection = DB::table('elections')->where('id', $candidate->election)->firstOrFail();
 
         $now = date('Y-m-d H:i:s');
-        if (! ($now > $election->candidacy_edit_begin && $now < $election->candidacy_edit_end)) {
-            abort('403');
+        if (! ($now > $candidateElection->candidacy_edit_begin && $now < $candidateElection->candidacy_edit_end)) {
+            abort(403);
         }
 
-        if ($candidate->email != auth()->user()->email) {
-            abort('403');
+        $user = Realm::Student->user() ?? abort(403);
+
+        if ($candidate->email != $user->email) {
+            abort(403);
         }
 
         $this->firstname = $candidate->firstname;
@@ -75,16 +83,16 @@ class CandidacyEdit extends Component
         $this->committee = $candidate->committee;
         $this->list = $candidate->list;
 
-        $questions = DB::table('questions')
-            ->select('questions')
-            ->where('election', $this->election)
-            ->where('committee', $this->committee)
-            ->first();
-
         if ($candidate->answers != null) {
             $this->answersDE = json_decode($candidate->answers)[0];
             $this->answersEN = json_decode($candidate->answers)[1];
         } else {
+            $questions = DB::table('questions')
+                ->select('questions')
+                ->where('election', $this->election)
+                ->where('committee', $this->committee)
+                ->firstOrFail();
+
             for ($i = 0; $i < count(json_decode($questions->questions)[0]); $i++) {
                 array_push($this->answersDE, '');
                 array_push($this->answersEN, '');
@@ -98,6 +106,9 @@ class CandidacyEdit extends Component
         }
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function rules(): array
     {
         return [
@@ -108,7 +119,7 @@ class CandidacyEdit extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         $faculties = DB::table('faculties')->get();
         $courses = DB::table('courses')->get();
@@ -123,7 +134,7 @@ class CandidacyEdit extends Component
             ->select('questions')
             ->where('election', $this->election)
             ->where('committee', $this->committee)
-            ->first();
+            ->firstOrFail();
 
         return view('livewire.candidacy.candidacy-edit', [
             'faculties' => $faculties,
@@ -136,7 +147,7 @@ class CandidacyEdit extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -151,7 +162,7 @@ class CandidacyEdit extends Component
         Flux::toast(variant: 'success', text: __('admin.updated'));
     }
 
-    public function saveImage()
+    public function saveImage(): void
     {
         $picture = CandidatePicture::store($this->imageCropped);
 
@@ -170,7 +181,7 @@ class CandidacyEdit extends Component
         Flux::toast(variant: 'success', text: __('admin.pictureAdded'));
     }
 
-    public function removeImage()
+    public function removeImage(): void
     {
         $picture = DB::table('candidates')->where('id', $this->id)->value('picture');
 

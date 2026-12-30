@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Public;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -10,7 +11,22 @@ use Livewire\Component;
 #[Layout('layouts.public')]
 class CandidateList extends Component
 {
-    public function render(Request $request)
+    /**
+     * Once all votes are counted, the results replace the candidate list.
+     */
+    public function mount(int $election, int $committee): void
+    {
+        $allVotesCounted = DB::table('elections')->where('id', $election)->value('all_votes_counted');
+
+        if ($allVotesCounted) {
+            $this->redirectRoute('public-results', [
+                'election' => $election,
+                'committee' => $committee,
+            ]);
+        }
+    }
+
+    public function render(Request $request): View
     {
         $electionID = $request->election;
         $committeeID = $request->committee;
@@ -18,23 +34,16 @@ class CandidateList extends Component
         $election = DB::table('elections')
             ->select('name', 'public', 'all_votes_counted')
             ->where('id', $electionID)
-            ->first();
+            ->firstOrFail();
 
         if (! $election->public) {
-            abort('403');
-        }
-
-        if ($election->all_votes_counted) {
-            redirect()->route('public-results', [
-                'election' => $electionID,
-                'committee' => $committeeID,
-            ]);
+            abort(403);
         }
 
         $committee = DB::table('committees')
             ->select('name', 'lists', 'seats', 'seats_deputy')
             ->where('id', $committeeID)
-            ->first();
+            ->firstOrFail();
 
         $lists = DB::table('lists')
             ->select('id', 'name', 'seats', 'seats_deputy')

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Auth\Realm;
 use Illuminate\Support\Facades\Vite;
 
 class ContentSecurityPolicy
@@ -70,19 +71,34 @@ class ContentSecurityPolicy
     }
 
     /**
-     * The profile pictures in the header come from the OIDC provider - the
-     * "picture" claim points at its own host - so that origin is allowed
-     * alongside ours. Should the pictures be served from somewhere else
-     * again, a CDN say, list those hosts in CSP_IMAGE_SOURCES.
+     * The profile pictures in the header come from the identity providers -
+     * the "picture" claim points at their own hosts - so every realm's origin
+     * is allowed alongside ours. Should the pictures be served from somewhere
+     * else again, a CDN say, list those hosts in CSP_IMAGE_SOURCES.
+     *
+     * @return array<int, string>
      */
     protected static function imageSources(): array
     {
-        return collect(config('csp.image_sources', []))
-            ->push(static::origin(config('services.openidconnect.base_url')))
+        return collect(Realm::cases())
+            ->map(fn (Realm $realm): ?string => static::origin(config('oidc.connections.'.$realm->connection().'.base_url')))
+            ->merge(static::configuredImageSources())
             ->filter()
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * The extra hosts from CSP_IMAGE_SOURCES.
+     *
+     * @return list<string>
+     */
+    protected static function configuredImageSources(): array
+    {
+        $sources = config('csp.image_sources', []);
+
+        return is_array($sources) ? array_values(array_filter($sources, is_string(...))) : [];
     }
 
     /**
@@ -106,6 +122,8 @@ class ContentSecurityPolicy
      * While `npm run dev` is running the assets come from Vite's dev server
      * instead of from public/build, so it has to be allowed in - but only
      * then, never in a deployed application.
+     *
+     * @return list<string>
      */
     protected static function viteDevServer(): array
     {
@@ -116,6 +134,8 @@ class ContentSecurityPolicy
 
     /**
      * Vite's hot reload talks over a websocket on the same host.
+     *
+     * @return list<string>
      */
     protected static function viteDevSocket(): array
     {

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Committees;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -12,7 +13,7 @@ class CommitteesIndex extends Component
 {
     use WithPagination;
 
-    public function render()
+    public function render(): View
     {
         $committees = DB::table('committees')->paginate(10);
 

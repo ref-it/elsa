@@ -22,6 +22,7 @@
     "require-dev": {
         "driftingly/rector-laravel": "^2.5",
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.14",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.26",
         "mockery/mockery": "^1.6",
@@ -65,11 +66,15 @@
         "fix": [
             "@php vendor/bin/rector process",
             "@php vendor/bin/pint"
+        ],
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G"
         ]
     },
     "scripts-descriptions": {
         "test": "Run the Pest test suite",
-        "fix": "Apply Rector refactorings, then format with Pint"
+        "fix": "Apply Rector refactorings, then format with Pint",
+        "analyse": "Run PHPStan (Larastan) at level 8"
     },
     "extra": {
         "laravel": {

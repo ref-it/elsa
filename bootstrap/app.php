@@ -24,7 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ->appendToGroup('web', LanguageMiddleware::class)
             ->appendToGroup('web', RobotsHeader::class)
             ->preventRequestForgery(except: [
-                'auth/backchannel-logout',
+                // One per realm; the provider posts here, not a browser.
+                'auth/*/backchannel-logout',
             ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

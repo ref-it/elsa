@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Committees;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -23,10 +23,11 @@ class CommitteesEdit extends Component
 
     public string $infotextEN;
 
-    public int $seats;
+    public ?int $seats = null;
 
-    public int $seatsDeputy;
+    public ?int $seatsDeputy = null;
 
+    /** @var array<int, int|string> */
     public array $committeeElections;
 
     public bool $lists;
@@ -35,8 +36,11 @@ class CommitteesEdit extends Component
 
     public bool $active;
 
-    public int $priority;
+    public ?int $priority = null;
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -44,25 +48,22 @@ class CommitteesEdit extends Component
             'nameEN' => 'required|string|max:255',
             'infotextDE' => 'nullable|string',
             'infotextEN' => 'nullable|string',
-            'seats' => 'integer|min:0',
-            'seatsDeputy' => 'integer|min:0',
+            'seats' => 'required|integer|min:0',
+            'seatsDeputy' => 'required|integer|min:0',
             'committeeElections' => 'array',
             'committeeElections.*' => 'exists:elections,id',
             'lists' => 'boolean',
             'listsQuoted' => 'boolean',
             'active' => 'boolean',
-            'priority' => 'integer|min:0',
+            'priority' => 'required|integer|min:0',
         ];
     }
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
-    }
+        $this->id = $id;
 
-    public function render()
-    {
-        $committee = DB::table('committees')->where('id', $this->id)->first();
+        $committee = DB::table('committees')->where('id', $this->id)->firstOrFail();
         $this->nameDE = json_decode($committee->name)[0];
         $this->nameEN = json_decode($committee->name)[1];
         $this->infotextDE = json_decode($committee->description)[0];
@@ -74,7 +75,10 @@ class CommitteesEdit extends Component
         $this->listsQuoted = $committee->lists_quoted;
         $this->active = $committee->active;
         $this->priority = $committee->priority;
+    }
 
+    public function render(): View
+    {
         $elections = DB::table('elections')->orderByDesc('id')->get();
 
         return view('livewire.admin.committees.committees-edit', [
@@ -82,7 +86,7 @@ class CommitteesEdit extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 

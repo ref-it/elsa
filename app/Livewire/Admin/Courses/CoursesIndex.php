@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Courses;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -12,7 +13,7 @@ class CoursesIndex extends Component
 {
     use WithPagination;
 
-    public function render()
+    public function render(): View
     {
         $courses = DB::table('courses')->paginate(10);
 

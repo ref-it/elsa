@@ -18,9 +18,9 @@ class CandidacyReceived extends Mailable
     /**
      * Create a new message instance.
      */
-    public function __construct()
+    public function __construct(int $election)
     {
-        $this->link = config('app.url').'/candidacy/my';
+        $this->link = route('candidacy-my', ['election' => $election]);
     }
 
     /**

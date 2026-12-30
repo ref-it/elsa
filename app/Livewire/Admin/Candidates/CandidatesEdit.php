@@ -4,7 +4,7 @@ namespace App\Livewire\Admin\Candidates;
 
 use App\Support\CandidatePicture;
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -22,39 +22,39 @@ class CandidatesEdit extends Component
 
     public string $email;
 
-    public int $faculty;
+    public ?int $faculty = null;
 
-    public int $course;
+    public ?int $course = null;
 
-    public int $election;
+    public ?int $election = null;
 
-    public int $committee;
+    public ?int $committee = null;
 
     public ?int $list = null;
 
+    /** @var array<int, string|null> */
     public array $answersDE = [];
 
+    /** @var array<int, string|null> */
     public array $answersEN = [];
 
     public ?int $votes = null;
 
     public bool $resigned;
 
-    public $candidacyReceived;
+    public ?string $candidacyReceived = null;
 
     public bool $approved;
 
-    public ?string $picture;
-
-    public string $pictureUrl = '';
+    public ?string $pictureUrl = null;
 
     public string $imageCropped = '';
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
+        $this->id = $id;
 
-        $candidate = DB::table('candidates')->where('id', $this->id)->first();
+        $candidate = DB::table('candidates')->where('id', $this->id)->firstOrFail();
         $this->firstname = $candidate->firstname;
         $this->lastname = $candidate->lastname;
         $this->email = $candidate->email;
@@ -64,17 +64,13 @@ class CandidatesEdit extends Component
         $this->committee = $candidate->committee;
         $this->list = $candidate->list;
 
-        $questions = DB::table('questions')
-            ->select('questions')
-            ->where('election', $this->election)
-            ->where('committee', $this->committee)
-            ->first();
-
         if ($candidate->answers != null) {
             $this->answersDE = json_decode($candidate->answers)[0];
             $this->answersEN = json_decode($candidate->answers)[1];
         } else {
-            for ($i = 0; $i < count(json_decode($questions->questions)[0]); $i++) {
+            $questionsDE = $this->questions()[0] ?? [];
+            $questionCount = is_array($questionsDE) ? count($questionsDE) : 0;
+            for ($i = 0; $i < $questionCount; $i++) {
                 array_push($this->answersDE, '');
                 array_push($this->answersEN, '');
             }
@@ -89,6 +85,9 @@ class CandidatesEdit extends Component
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -111,7 +110,7 @@ class CandidatesEdit extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         $faculties = DB::table('faculties')->get();
         $courses = DB::table('courses')->get();
@@ -122,24 +121,18 @@ class CandidatesEdit extends Component
             ->where('committee', $this->committee)
             ->get();
 
-        $questions = DB::table('questions')
-            ->select('questions')
-            ->where('election', $this->election)
-            ->where('committee', $this->committee)
-            ->first();
-
         return view('livewire.admin.candidates.candidates-edit', [
             'faculties' => $faculties,
             'courses' => $courses,
             'elections' => $elections,
             'committees' => $committees,
             'lists' => $lists,
-            'questions' => json_decode($questions->questions),
+            'questions' => $this->questions(),
             'pictureUrl' => $this->pictureUrl,
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         if ($this->candidacyReceived == '') {
             $this->candidacyReceived = null;
@@ -170,7 +163,7 @@ class CandidatesEdit extends Component
         Flux::toast(variant: 'success', text: __('admin.updated'));
     }
 
-    public function saveImage()
+    public function saveImage(): void
     {
         $picture = CandidatePicture::store($this->imageCropped);
 
@@ -189,7 +182,7 @@ class CandidatesEdit extends Component
         Flux::toast(variant: 'success', text: __('admin.pictureAdded'));
     }
 
-    public function removeImage()
+    public function removeImage(): void
     {
         $picture = DB::table('candidates')->where('id', $this->id)->value('picture');
 
@@ -202,5 +195,23 @@ class CandidatesEdit extends Component
         $this->pictureUrl = null;
 
         Flux::toast(variant: 'success', text: __('admin.pictureRemoved'));
+    }
+
+    /**
+     * The questions configured for the selected election and committee as
+     * [questionsDE, questionsEN], or two empty lists if there are none.
+     *
+     * @return array<mixed>
+     */
+    private function questions(): array
+    {
+        $questions = DB::table('questions')
+            ->where('election', $this->election)
+            ->where('committee', $this->committee)
+            ->value('questions');
+
+        $decoded = is_string($questions) ? json_decode($questions) : null;
+
+        return is_array($decoded) ? $decoded : [[], []];
     }
 }

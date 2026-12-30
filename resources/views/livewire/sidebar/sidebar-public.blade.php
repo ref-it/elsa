@@ -26,7 +26,7 @@
 
             @if($showCandidacy || $showEditCandidacy)
                 <div class="font-semibold leading-6 text-zinc-600 dark:text-zinc-300 px-6 mb-2">{{ __('candidacy.candidacy') }}</div>
-                @auth
+                @auth('student')
                     <flux:sidebar.nav class="px-6 pb-4">
                         @if($showCandidacy)
                             <flux:sidebar.item
@@ -51,7 +51,7 @@
                     <div class="px-6 pb-4">
                         <flux:button
                             icon="log-in"
-                            href="/auth/login"
+                            href="{{ \App\Auth\Realm::Student->loginUrl() }}"
                             class="w-full"
                         >
                             {{ __('common.login') }}

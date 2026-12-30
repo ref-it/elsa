@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Candidacy;
 
+use App\Auth\Realm;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -11,15 +13,17 @@ use Livewire\Component;
 class CandidacyMy extends Component
 {
     #[Locked]
-    public $electionID;
+    public int $electionID;
 
-    public function mount($election)
+    public function mount(int $election): void
     {
         $this->electionID = $election;
     }
 
-    public function render()
+    public function render(): View
     {
+        $user = Realm::Student->user() ?? abort(403);
+
         $now = date('Y-m-d H:i:s');
         $candidacies = DB::table('candidates')
             ->join('elections', 'candidates.election', '=', 'elections.id')
@@ -32,7 +36,7 @@ class CandidacyMy extends Component
                 'elections.candidacy_edit_end',
                 'candidates.approved'
             )
-            ->where('email', auth()->user()->email)
+            ->where('email', $user->email)
             ->where('elections.candidacy_edit_begin', '<', $now)
             ->where('elections.candidacy_edit_end', '>', $now)
             ->get();

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Lists;
 
 use App\Models\CommitteeList;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -23,11 +24,11 @@ class ListsAdd extends Component
 
     public ?int $committee = null;
 
-    public int $seats = 0;
+    public ?int $seats = 0;
 
-    public int $seatsDeputy = 0;
+    public ?int $seatsDeputy = 0;
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
@@ -38,6 +39,9 @@ class ListsAdd extends Component
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -52,7 +56,7 @@ class ListsAdd extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 

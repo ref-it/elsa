@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Public;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -10,15 +11,15 @@ use Livewire\Component;
 #[Layout('layouts.public')]
 class ElectionInfo extends Component
 {
-    public function render(Request $request)
+    public function render(Request $request): View
     {
         $election = DB::table('elections')
             ->select('infotext', 'public')
             ->where('id', $request->election)
-            ->first();
+            ->firstOrFail();
 
         if (! $election->public) {
-            abort('403');
+            abort(403);
         }
 
         return view('livewire.public.election-info', [

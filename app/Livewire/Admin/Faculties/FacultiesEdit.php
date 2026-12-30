@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Faculties;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -19,23 +19,24 @@ class FacultiesEdit extends Component
 
     public string $nameEN;
 
+    /** @var array<int, int|string> */
     public array $facultyElections;
 
     public bool $active;
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
-    }
+        $this->id = $id;
 
-    public function render()
-    {
-        $faculty = DB::table('faculties')->where('id', $this->id)->first();
+        $faculty = DB::table('faculties')->where('id', $this->id)->firstOrFail();
         $this->nameDE = json_decode($faculty->name)[0];
         $this->nameEN = json_decode($faculty->name)[1];
         $this->facultyElections = json_decode($faculty->elections);
         $this->active = $faculty->active;
+    }
 
+    public function render(): View
+    {
         $elections = DB::table('elections')->orderByDesc('id')->get();
 
         return view('livewire.admin.faculties.faculties-edit', [
@@ -43,6 +44,9 @@ class FacultiesEdit extends Component
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -54,7 +58,7 @@ class FacultiesEdit extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -64,7 +68,7 @@ class FacultiesEdit extends Component
 
         DB::table('faculties')->where('id', $this->id)->update([
             'name' => json_encode($name),
-            'elections' => json_encode($this->facultyElections),
+            'elections' => json_encode(array_map('intval', $this->facultyElections)),
             'active' => $this->active,
         ]);
 

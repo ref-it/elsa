@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Results;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -10,16 +11,19 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class ResultsAdd extends Component
 {
-    public int $election;
+    public ?int $election = null;
 
-    public int $committee;
+    public ?int $committee = null;
 
-    public int $eligibleVoters;
+    public ?int $eligibleVoters = null;
 
-    public int $ballotsCast;
+    public ?int $ballotsCast = null;
 
-    public int $ballotsInvalid;
+    public ?int $ballotsInvalid = null;
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -31,7 +35,7 @@ class ResultsAdd extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
@@ -42,16 +46,18 @@ class ResultsAdd extends Component
         ]);
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
-        DB::table('results')->updateOrInsert([
+        DB::table('results')->insert([
             'election' => $this->election,
             'committee' => $this->committee,
             'eligible_voters' => $this->eligibleVoters,
             'ballots_cast' => $this->ballotsCast,
             'ballots_invalid' => $this->ballotsInvalid,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.added'));

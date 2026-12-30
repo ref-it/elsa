@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin\Candidates;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use LdapRecord\LdapRecordException;
@@ -13,15 +15,16 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class CandidatesAdd extends Component
 {
-    public $election;
+    public ?string $election = null;
 
-    public $committee;
+    public ?string $committee = null;
 
-    public $list;
+    public ?string $list = null;
 
-    public $candidates;
+    /** @var Collection<int, array<string, mixed>> */
+    public Collection $candidates;
 
-    public function mount()
+    public function mount(): void
     {
         $this->fill([
             'candidates' => collect([[
@@ -32,6 +35,9 @@ class CandidatesAdd extends Component
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -45,7 +51,7 @@ class CandidatesAdd extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
@@ -66,21 +72,21 @@ class CandidatesAdd extends Component
         ]);
     }
 
-    public function addCandidate()
+    public function addCandidate(): void
     {
         $this->candidates->push([
-            'name' => '',
+            'email' => '',
             'faculty' => '',
             'course' => '',
         ]);
     }
 
-    public function removeCandidate(int $index)
+    public function removeCandidate(int $index): void
     {
         $this->candidates->pull($index);
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -100,7 +106,19 @@ class CandidatesAdd extends Component
                 continue;
             }
 
-            DB::table('candidates')->updateOrInsert([
+            $alreadyCandidate = DB::table('candidates')
+                ->where('election', $this->election)
+                ->where('committee', $this->committee)
+                ->where('email', $candidate['email'])
+                ->exists();
+
+            if ($alreadyCandidate) {
+                Log::info($candidate['email'].' is already a candidate for this committee.');
+
+                continue;
+            }
+
+            DB::table('candidates')->insert([
                 'election' => $this->election,
                 'committee' => $this->committee,
                 'lastname' => $entry->getFirstAttribute('sn'),
@@ -115,6 +133,8 @@ class CandidatesAdd extends Component
                 'approved' => false,
                 'votes' => null,
                 'resigned' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
 

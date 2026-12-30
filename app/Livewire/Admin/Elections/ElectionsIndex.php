@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Elections;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -12,7 +13,7 @@ class ElectionsIndex extends Component
 {
     use WithPagination;
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->paginate(10);
 

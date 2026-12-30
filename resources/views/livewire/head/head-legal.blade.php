@@ -16,24 +16,24 @@
         <livewire:dropdown.language-switch />
 
         <flux:dropdown>
-            @auth
-                <flux:profile :chevron="false" avatar:name="{{ auth()->user()->name }}" avatar:src="{{ auth()->user()->avatar }}" />
+            @if($user)
+                <flux:profile :chevron="false" avatar:name="{{ $user->name }}" avatar:src="{{ $user->avatar }}" />
             @else
                 <flux:profile :chevron="false" avatar:name="?" />
-            @endauth
+            @endif
 
             <flux:navmenu class="w-64">
-                @auth
+                @if($user)
                     <div class="px-2 py-1.5" role="none">
-                        <p class="truncate text-zinc-800 dark:text-white font-semibold" role="none">{{ auth()->user()->name }}</p>
-                        @can('admin', Auth::user())
+                        <p class="truncate text-zinc-800 dark:text-white font-semibold" role="none">{{ $user->name }}</p>
+                        @if($isAdmin)
                             <p class="text-sm text-zinc-500 dark:text-zinc-400" role="none">{{ __('roles.admin') }}</p>
                         @else
                             <p class="text-sm text-zinc-500 dark:text-zinc-400" role="none">{{ __('roles.user') }}</p>
-                        @endcan
+                        @endif
                     </div>
                     <flux:navmenu.separator />
-                @endauth
+                @endif
                 
                 @include('components.info')
 
@@ -45,22 +45,22 @@
 
                 <flux:navmenu.separator />
 
-                @guest
+                @unless($user)
                     <flux:navmenu.item
                         icon="log-in"
-                        href="/auth/login"
+                        href="{{ $loginUrl }}"
                     >
                         {{ __('common.login') }}
                     </flux:navmenu.item>
-                @endguest
-                @auth
+                @endunless
+                @if($user)
                     <flux:navmenu.item
                         icon="log-out"
-                        href="/auth/logout"
+                        href="{{ $logoutUrl }}"
                     >
                         {{ __('common.logout') }}
                     </flux:navmenu.item>
-                @endauth
+                @endif
             </flux:navmenu>
         </flux:dropdown>
     </div>

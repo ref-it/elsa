@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Lists;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -23,22 +23,19 @@ class ListsEdit extends Component
 
     public string $infotextEN;
 
-    public int $election;
+    public ?int $election = null;
 
-    public int $committee;
+    public ?int $committee = null;
 
-    public int $seats;
+    public ?int $seats = null;
 
-    public int $seatsDeputy;
+    public ?int $seatsDeputy = null;
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
-    }
+        $this->id = $id;
 
-    public function render()
-    {
-        $list = DB::table('lists')->where('id', $this->id)->first();
+        $list = DB::table('lists')->where('id', $this->id)->firstOrFail();
         $this->nameDE = json_decode($list->name)[0];
         $this->nameEN = json_decode($list->name)[1];
         $this->infotextDE = json_decode($list->description)[0];
@@ -47,7 +44,10 @@ class ListsEdit extends Component
         $this->committee = $list->committee;
         $this->seats = $list->seats;
         $this->seatsDeputy = $list->seats_deputy;
+    }
 
+    public function render(): View
+    {
         $elections = DB::table('elections')->orderByDesc('id')->get();
         $committees = DB::table('committees')->get();
 
@@ -57,6 +57,9 @@ class ListsEdit extends Component
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -71,7 +74,7 @@ class ListsEdit extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 

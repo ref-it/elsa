@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Elections;
 
 use Flux\Flux;
-use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -29,22 +29,19 @@ class ElectionsEdit extends Component
 
     public bool $allVotesCounted;
 
-    public $candidacyBegin;
+    public ?string $candidacyBegin = null;
 
-    public $candidacyEnd;
+    public ?string $candidacyEnd = null;
 
-    public $candidacyEditBegin;
+    public ?string $candidacyEditBegin = null;
 
-    public $candidacyEditEnd;
+    public ?string $candidacyEditEnd = null;
 
-    public function mount(Request $request)
+    public function mount(int $id): void
     {
-        $this->id = $request->id;
-    }
+        $this->id = $id;
 
-    public function render()
-    {
-        $election = DB::table('elections')->where('id', $this->id)->first();
+        $election = DB::table('elections')->where('id', $this->id)->firstOrFail();
         $this->nameDE = json_decode($election->name)[0];
         $this->nameEN = json_decode($election->name)[1];
         $this->infotextDE = json_decode($election->infotext)[0];
@@ -56,10 +53,16 @@ class ElectionsEdit extends Component
         $this->candidacyEnd = $election->candidacy_end;
         $this->candidacyEditBegin = $election->candidacy_edit_begin;
         $this->candidacyEditEnd = $election->candidacy_edit_end;
+    }
 
+    public function render(): View
+    {
         return view('livewire.admin.elections.elections-edit');
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -77,7 +80,7 @@ class ElectionsEdit extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -95,10 +98,10 @@ class ElectionsEdit extends Component
             'public' => $this->public,
             'candidates_exist' => $this->candidatesExist,
             'all_votes_counted' => $this->allVotesCounted,
-            'candidacy_begin' => $this->candidacyBegin,
-            'candidacy_end' => $this->candidacyEnd,
-            'candidacy_edit_begin' => $this->candidacyEditBegin,
-            'candidacy_edit_end' => $this->candidacyEditEnd,
+            'candidacy_begin' => $this->candidacyBegin ?: null,
+            'candidacy_end' => $this->candidacyEnd ?: null,
+            'candidacy_edit_begin' => $this->candidacyEditBegin ?: null,
+            'candidacy_edit_end' => $this->candidacyEditEnd ?: null,
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.updated'));

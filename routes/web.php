@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\Realm;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ElectionsController;
 use App\Livewire\Admin\Candidates\CandidatesAdd;
@@ -62,13 +63,17 @@ Route::livewire('/imprint', Imprint::class)->name('imprint');
 Route::livewire('/privacy', Privacy::class)->name('privacy');
 Route::livewire('/accessibility', Accessibility::class)->name('accessibility');
 
-// Protected Routes
-Route::group(['middleware' => ['auth']], function (): void {
+// Candidacy - the student realm
+Route::group(['middleware' => ['auth:'.Realm::Student->guard()]], function (): void {
     Route::livewire('/{election}/candidacy', Candidacy::class)->name('candidacy');
 
     Route::livewire('/{election}/candidacy/my', CandidacyMy::class)->name('candidacy-my');
     Route::livewire('/{election}/candidacy/{id}/edit', CandidacyEdit::class)->name('candidacy-edit');
+});
 
+// Administration - the admin realm. The "can" middleware consults the gates,
+// which type-hint App\Models\User and therefore only ever answer for this one.
+Route::group(['middleware' => ['auth:'.Realm::Admin->guard()]], function (): void {
     Route::get('/admin', [AdminController::class, 'forwardToElectionsIndex'])->name('admin-dashboard')->can('election-commission');
 
     Route::livewire('/admin/elections', ElectionsIndex::class)->name('admin-elections-index')->can('election-commission');

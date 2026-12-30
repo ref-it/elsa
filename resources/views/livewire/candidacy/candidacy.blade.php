@@ -88,7 +88,7 @@
         @if(count($lists) > 0)
             <flux:field>
                 <flux:label>{{ __('candidacy.list') }}</flux:label>
-                <flux:select variant="listbox" searchable placeholder="{{ __('common.selectAnOption') }}">
+                <flux:select variant="listbox" searchable wire:model="list" placeholder="{{ __('common.selectAnOption') }}">
                     @foreach ($lists as $list)
                         <flux:select.option value="{{ $list->id }}">
                             @if(app()->getLocale() === 'de')

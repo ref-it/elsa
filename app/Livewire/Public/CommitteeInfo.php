@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Public;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -11,7 +12,7 @@ use Livewire\Component;
 #[Layout('layouts.public')]
 class CommitteeInfo extends Component
 {
-    public function render(Request $request)
+    public function render(Request $request): View
     {
         $electionID = $request->election;
         $committeeID = $request->id;
@@ -19,16 +20,16 @@ class CommitteeInfo extends Component
         $election = DB::table('elections')
             ->select('public')
             ->where('id', $electionID)
-            ->first();
+            ->firstOrFail();
 
         if (! $election->public) {
-            abort('403');
+            abort(403);
         }
 
         $committee = DB::table('committees')
             ->select('name', 'description', 'logo')
             ->where('id', $committeeID)
-            ->first();
+            ->firstOrFail();
 
         if ($committee->logo) {
             $pictureUrl = Storage::disk('local')->temporaryUrl('committee-logos/'.$committee->logo.'.svg', now()->addMinutes(5));

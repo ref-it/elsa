@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Faculties;
 
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -14,11 +15,12 @@ class FacultiesAdd extends Component
 
     public string $nameEN = '';
 
+    /** @var array<int, int|string> */
     public array $facultyElections = [];
 
     public bool $active = true;
 
-    public function render()
+    public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
 
@@ -27,6 +29,9 @@ class FacultiesAdd extends Component
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -38,7 +43,7 @@ class FacultiesAdd extends Component
         ];
     }
 
-    public function save()
+    public function save(): void
     {
         $this->validate();
 
@@ -46,10 +51,12 @@ class FacultiesAdd extends Component
         array_push($name, $this->nameDE);
         array_push($name, $this->nameEN);
 
-        DB::table('faculties')->updateOrInsert([
+        DB::table('faculties')->insert([
             'name' => json_encode($name),
-            'elections' => json_encode($this->facultyElections),
+            'elections' => json_encode(array_map('intval', $this->facultyElections)),
             'active' => $this->active,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Flux::toast(variant: 'success', text: __('admin.added'));

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Public;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -10,21 +11,26 @@ use Livewire\Component;
 #[Layout('layouts.public')]
 class Results extends Component
 {
-    public function render(Request $request)
+    public function render(Request $request): View
     {
         $election = DB::table('elections')
-            ->select('name', 'public')
+            ->select('name', 'public', 'all_votes_counted')
             ->where('id', $request->election)
-            ->first();
+            ->firstOrFail();
 
         if (! $election->public) {
-            abort('403');
+            abort(403);
+        }
+
+        // Results are published only once every vote has been counted.
+        if (! $election->all_votes_counted) {
+            abort(404);
         }
 
         $committee = DB::table('committees')
             ->select('name', 'lists', 'seats', 'seats_deputy')
             ->where('id', $request->committee)
-            ->first();
+            ->firstOrFail();
 
         $lists = DB::table('lists')
             ->select('id', 'name', 'seats', 'seats_deputy')
@@ -45,7 +51,7 @@ class Results extends Component
             ->select('eligible_voters', 'ballots_cast', 'ballots_invalid')
             ->where('election', $request->election)
             ->where('committee', $request->committee)
-            ->first();
+            ->firstOrFail();
 
         return view('livewire.public.results', [
             'electionID' => $request->election,
@@ -53,10 +59,9 @@ class Results extends Component
             'committeeID' => $request->committee,
             'candidates' => $candidates,
             'results' => $results,
+            'validBallots' => $results->ballots_cast - $results->ballots_invalid,
             'lists' => $lists,
             'committee' => $committee,
         ]);
-
-        return view('livewire.public.results');
     }
 }

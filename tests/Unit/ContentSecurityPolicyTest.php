@@ -59,24 +59,41 @@ it('leaves the vite dev server out of a deployed policy', function (): void {
     expect(ContentSecurityPolicy::header('abc123'))->not->toContain('localhost:5173');
 });
 
-it('allows the oidc provider to serve the profile pictures', function (): void {
-    config(['services.openidconnect.base_url' => 'https://auth.example.test/realms/elsa']);
+it('allows every realm\'s provider to serve the profile pictures', function (): void {
+    config([
+        'oidc.connections.admin.base_url' => 'https://admin-auth.example.test/realms/elsa',
+        'oidc.connections.student.base_url' => 'https://student-auth.example.test/realms/elsa',
+    ]);
 
     // The path is dropped: a CSP source matches on scheme, host and port.
     expect(directive('img-src', ContentSecurityPolicy::header('abc123')))
-        ->toContain('https://auth.example.test')
+        ->toContain('https://admin-auth.example.test')
+        ->toContain('https://student-auth.example.test')
         ->not->toContain('/realms/elsa');
 });
 
+it('lists a shared provider only once', function (): void {
+    config([
+        'oidc.connections.admin.base_url' => 'https://auth.example.test',
+        'oidc.connections.student.base_url' => 'https://auth.example.test',
+    ]);
+
+    expect(substr_count(directive('img-src', ContentSecurityPolicy::header('abc123')), 'https://auth.example.test'))
+        ->toBe(1);
+});
+
 it('keeps the provider port when there is one', function (): void {
-    config(['services.openidconnect.base_url' => 'http://localhost:8080/realms/elsa']);
+    config(['oidc.connections.admin.base_url' => 'http://localhost:8080/realms/elsa']);
 
     expect(directive('img-src', ContentSecurityPolicy::header('abc123')))
         ->toContain('http://localhost:8080');
 });
 
 it('copes with an unconfigured provider', function (): void {
-    config(['services.openidconnect.base_url' => null]);
+    config([
+        'oidc.connections.admin.base_url' => null,
+        'oidc.connections.student.base_url' => null,
+    ]);
 
     expect(directive('img-src', ContentSecurityPolicy::header('abc123')))
         ->toBe("img-src 'self' data: blob:");
@@ -85,7 +102,8 @@ it('copes with an unconfigured provider', function (): void {
 it('adds the configured image hosts', function (): void {
     config([
         'csp.image_sources' => ['https://cdn.example.test'],
-        'services.openidconnect.base_url' => 'https://auth.example.test',
+        'oidc.connections.admin.base_url' => 'https://auth.example.test',
+        'oidc.connections.student.base_url' => null,
     ]);
 
     expect(directive('img-src', ContentSecurityPolicy::header('abc123')))

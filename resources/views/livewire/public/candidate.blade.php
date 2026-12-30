@@ -66,7 +66,7 @@
                         @endif
                     </div>
                 </div>
-                @if($committeeHasLists)
+                @if($committeeHasLists && $listName)
                 <div>
                     <div class="box-left">{{ __('messages.list') }}</div><div class="box-right">
                         @if(app()->getLocale() == "en")
@@ -83,8 +83,8 @@
                     $textExists = false;
                 @endphp
                 @if(app()->getLocale() == "en")
-                    @for($i = 0; $i < count($questions[1]); $i++)
-                        @if ($answers != [] && $answers[1][$i] != null && $answers[1][$i] != "")
+                    @for($i = 0; $i < count($questions[1] ?? []); $i++)
+                        @if (($answers[1][$i] ?? '') != '')
                             <div class="question-answer-box">
                                 <div>{{ $questions[1][$i] }}</div>
                                 <div>{!! clean(Illuminate\Support\Str::markdown($answers[1][$i]), 'markdown') !!}</div>
@@ -95,8 +95,8 @@
                         @endif
                     @endfor
                 @else
-                    @for($i = 0; $i < count($questions[0]); $i++)
-                        @if ($answers != [] && $answers[0][$i] != null && $answers[0][$i] != "")
+                    @for($i = 0; $i < count($questions[0] ?? []); $i++)
+                        @if (($answers[0][$i] ?? '') != '')
                             <div class="question-answer-box">
                                 <div>{{ $questions[0][$i] }}</div>
                                 <div>{!! clean(Illuminate\Support\Str::markdown($answers[0][$i]), 'markdown') !!}</div>

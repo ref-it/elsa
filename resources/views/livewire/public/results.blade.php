@@ -57,7 +57,7 @@
             </div>
             <div class="results-info-box">
                 <div><strong>{{ __('messages.voters_turnout') }}</strong></div>
-                <div>{{ round((($results->ballots_cast / $results->eligible_voters) * 100), 2) }} %</div>
+                <div>{{ $results->eligible_voters > 0 ? round($results->ballots_cast / $results->eligible_voters * 100, 2) : 0 }} %</div>
             </div>
         </div>
         <div>
@@ -129,7 +129,7 @@
                                 @endif
                             </div>
                             <div class="text-right">{{ $candidate->votes }} {{ __('messages.votes') }}</div>
-                            <div class="text-right">{{ round(($candidate->votes / ($results->ballots_cast - $results->ballots_invalid) * 100), 2)}} %</div>
+                            <div class="text-right">{{ $validBallots > 0 ? round($candidate->votes / $validBallots * 100, 2) : 0 }} %</div>
                         </a>
                         @php
                             $indexPeople++;
@@ -168,7 +168,7 @@
                                     @endif
                                 </div>
                                 <div class="text-right">{{ $candidate->votes }} {{ __('messages.votes') }}</div>
-                                <div class="text-right">{{ round(($candidate->votes / ($results->ballots_cast - $results->ballots_invalid) * 100), 2)}} %</div>
+                                <div class="text-right">{{ $validBallots > 0 ? round($candidate->votes / $validBallots * 100, 2) : 0 }} %</div>
                             </a>
                         @endif
                     @endforeach
@@ -207,7 +207,7 @@
                         @endif
                     </div>
                     <div class="text-right">{{ $candidate->votes }} {{ __('messages.votes') }}</div>
-                    <div class="text-right">{{ round(($candidate->votes / ($results->ballots_cast - $results->ballots_invalid) * 100), 2)}} %</div>
+                    <div class="text-right">{{ $validBallots > 0 ? round($candidate->votes / $validBallots * 100, 2) : 0 }} %</div>
                 </a>
                 @php
                     $indexPeople++;
@@ -235,7 +235,7 @@
                                 @endif
                             </div>
                             <div class="text-right">{{ $candidate->votes }} {{ __('messages.votes') }}</div>
-                            <div class="text-right">{{ round(($candidate->votes / ($results->ballots_cast - $results->ballots_invalid) * 100), 2)}} %</div>
+                            <div class="text-right">{{ $validBallots > 0 ? round($candidate->votes / $validBallots * 100, 2) : 0 }} %</div>
                         </a>
                     @endif
                 @endforeach
