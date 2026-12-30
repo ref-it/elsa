@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Candidates;
 
 use App\Support\AuditLog;
 use App\Support\CandidatePicture;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -113,13 +114,14 @@ class CandidatesEdit extends Component
 
     public function render(): View
     {
-        $faculties = DB::table('faculties')->get();
-        $courses = DB::table('courses')->get();
-        $elections = DB::table('elections')->get();
-        $committees = DB::table('committees')->get();
+        $faculties = DB::table('faculties')->orderBy('id')->get();
+        $courses = DB::table('courses')->orderBy('id')->get();
+        $elections = DB::table('elections')->orderBy('id')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
         $lists = DB::table('lists')
             ->where('election', $this->election)
             ->where('committee', $this->committee)
+            ->orderBy('id')
             ->get();
 
         return view('livewire.admin.candidates.candidates-edit', [
@@ -142,8 +144,8 @@ class CandidatesEdit extends Component
         $this->validate();
 
         $answers = [];
-        array_push($answers, $this->answersDE);
-        array_push($answers, $this->answersEN);
+        array_push($answers, array_map(RichText::clean(...), $this->answersDE));
+        array_push($answers, array_map(RichText::clean(...), $this->answersEN));
 
         // A different address means a different person: whoever signs in with
         // it takes the candidacy over, and the previous account loses it.

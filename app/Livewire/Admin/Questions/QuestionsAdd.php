@@ -25,7 +25,7 @@ class QuestionsAdd extends Component
     public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.questions.questions-add', [
             'elections' => $elections,

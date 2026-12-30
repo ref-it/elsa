@@ -18,11 +18,11 @@
         <div class="mt-6 grid sm:grid-cols-2 gap-6">
             <flux:field>
                 <flux:label>{{ __('admin.infotextDE') }}</flux:label>
-                <flux:textarea wire:model="infotextDE" class="w-full font-mono" />
+                <x-rich-text wire:model="infotextDE" tables />
             </flux:field>
             <flux:field>
                 <flux:label>{{ __('admin.infotextEN') }}</flux:label>
-                <flux:textarea wire:model="infotextEN" class="w-full font-mono" />
+                <x-rich-text wire:model="infotextEN" tables />
             </flux:field>
         </div>
         <div class="mt-6 grid sm:grid-cols-2 gap-6">

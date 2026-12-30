@@ -39,7 +39,7 @@ class ResultsAdd extends Component
     public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.results.results-add', [
             'elections' => $elections,

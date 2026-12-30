@@ -56,7 +56,7 @@ Route::prefix('auth/{realm}')->group(function (): void {
         // account that already carries a subject, so that nothing a provider
         // sends can take over somebody else's account.
         $account = $model::where('oidc_sub', $oidcUser->id)->first()
-            ?? $model::whereNull('oidc_sub')->where('email', $oidcUser->email)->first()
+            ?? $model::whereNull('oidc_sub')->whereRaw('LOWER(email) = LOWER(?)', [$oidcUser->email])->first()
             ?? new $model;
 
         $account->fill([

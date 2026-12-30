@@ -30,10 +30,10 @@ class ListsIndex extends Component
         if ($this->committee != '') {
             $query->where('lists.committee', $this->committee);
         }
-        $lists = $query->paginate(10);
+        $lists = $query->orderBy('lists.id')->paginate(10);
 
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.lists.lists-index', [
             'elections' => $elections,

@@ -15,7 +15,7 @@ class CommitteesIndex extends Component
 
     public function render(): View
     {
-        $committees = DB::table('committees')->paginate(10);
+        $committees = DB::table('committees')->orderBy('id')->paginate(10);
 
         return view('livewire.admin.committees.committees-index', [
             'committees' => $committees,

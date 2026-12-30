@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Committees;
 
 use App\Support\AuditLog;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -74,8 +75,8 @@ class CommitteesAdd extends Component
         array_push($name, $this->nameEN);
 
         $infotext = [];
-        array_push($infotext, $this->infotextDE);
-        array_push($infotext, $this->infotextEN);
+        array_push($infotext, RichText::clean($this->infotextDE));
+        array_push($infotext, RichText::clean($this->infotextEN));
 
         AuditLog::insert('committees', [
             'name' => json_encode($name),

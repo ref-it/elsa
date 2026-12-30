@@ -36,6 +36,7 @@ class Results extends Component
             ->select('id', 'name', 'seats', 'seats_deputy')
             ->where('committee', $request->committee)
             ->where('election', $request->election)
+            ->orderBy('id')
             ->get();
 
         $candidates = DB::table('candidates')
@@ -44,7 +45,10 @@ class Results extends Component
             ->where('candidates.election', $request->election)
             ->where('candidates.committee', $request->committee)
             ->where('candidates.approved', true)
+            // PostgreSQL would put those without a count first.
+            ->orderByRaw('candidates.votes IS NULL')
             ->orderBy('candidates.votes', 'desc')
+            ->orderBy('candidates.id')
             ->get();
 
         $results = DB::table('results')

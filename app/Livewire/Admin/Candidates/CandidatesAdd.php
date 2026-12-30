@@ -55,14 +55,15 @@ class CandidatesAdd extends Component
     public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
         $lists = DB::table('lists')
             ->where('election', $this->election)
             ->where('committee', $this->committee)
+            ->orderBy('id')
             ->get();
 
-        $faculties = DB::table('faculties')->get();
-        $courses = DB::table('courses')->get();
+        $faculties = DB::table('faculties')->orderBy('id')->get();
+        $courses = DB::table('courses')->orderBy('id')->get();
 
         return view('livewire.admin.candidates.candidates-add', [
             'elections' => $elections,
@@ -111,7 +112,7 @@ class CandidatesAdd extends Component
             $alreadyCandidate = DB::table('candidates')
                 ->where('election', $this->election)
                 ->where('committee', $this->committee)
-                ->where('email', $candidate['email'])
+                ->whereRaw('LOWER(email) = LOWER(?)', [$candidate['email']])
                 ->exists();
 
             if ($alreadyCandidate) {

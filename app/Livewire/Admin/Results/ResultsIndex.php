@@ -30,10 +30,10 @@ class ResultsIndex extends Component
         if ($this->committee != '') {
             $query->where('committee', $this->committee);
         }
-        $results = $query->paginate(10);
+        $results = $query->orderBy('results.id')->paginate(10);
 
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.results.results-index', [
             'elections' => $elections,

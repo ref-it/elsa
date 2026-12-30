@@ -3,6 +3,7 @@
 use App\Auth\Realm;
 use App\Livewire\Admin\Candidates\CandidatesAdd;
 use App\Livewire\Admin\Candidates\CandidatesEdit;
+use App\Livewire\Admin\Candidates\CandidatesIndex;
 use App\Livewire\Admin\Results\ResultsEdit;
 use App\Livewire\Candidacy\Candidacy;
 use App\Livewire\Candidacy\CandidacyEdit;
@@ -10,6 +11,7 @@ use App\Livewire\Candidacy\CandidacyMy;
 use App\Models\Student;
 use App\Support\CandidatePicture;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -325,3 +327,58 @@ it('adds nobody and says so when the directory cannot be reached', function (): 
 
     expect(DB::table('candidates')->count())->toBe(1);
 });
+
+// Formatted texts
+
+it('cleans an answer before it is stored', function (): void {
+    $this->actingAs(studentWithEmail('muller@example.org'), 'student');
+
+    Livewire::test(CandidacyEdit::class, ['id' => 1, 'election' => 1])
+        ->set('answersDE.0', '<p onclick="x()">Ja, <strong>gern</strong></p><script>x()</script>')
+        ->set('answersEN.0', '<p></p>')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(json_decode(DB::table('candidates')->value('answers'), true))
+        ->toBe([['<p>Ja, <strong>gern</strong></p>'], ['']]);
+});
+
+it('converts the texts written in Markdown', function (): void {
+    DB::table('elections')->update(['infotext' => json_encode(["# Titel\n\n**fett**", ''])]);
+    DB::table('candidates')->update(['answers' => json_encode([['- eins', null], ['<script>x()</script>', '']])]);
+
+    (require database_path('migrations/2026_12_30_140000_convert_markdown_to_html.php'))->up();
+
+    expect(json_decode(DB::table('elections')->value('infotext'), true))
+        ->toBe(["<h1>Titel</h1>\n<p><strong>fett</strong></p>", ''])
+        ->and(json_decode(DB::table('candidates')->value('answers'), true)[0])
+        ->toBe(["<ul>\n<li>eins</li>\n</ul>", null])
+        ->and(DB::table('candidates')->value('answers'))->not->toContain('<script');
+});
+
+// The same on every database
+
+it('finds candidates whatever the case', function (): void {
+    $this->actingAs(adminUser());
+
+    Livewire::test(CandidatesIndex::class)->set('lastname', 'MUSTER')->assertSee('Musterperson')
+        ->set('lastname', 'nobody')->assertDontSee('Musterperson');
+});
+
+it('lists candidates without a count after those with one', function (): void {
+    $row = Arr::except((array) DB::table('candidates')->first(), ['id']);
+    DB::table('candidates')->delete();
+
+    foreach (['Ohne' => null, 'Wenig' => 1, 'Viel' => 9] as $lastname => $votes) {
+        DB::table('candidates')->insert(['list' => null, 'approved' => true, 'lastname' => $lastname, 'votes' => $votes] + $row);
+    }
+
+    DB::table('committees')->update(['lists' => false]);
+    DB::table('elections')->update(['all_votes_counted' => true]);
+
+    $this->get('/1/committee/1/results')->assertOk()->assertSeeInOrder(['Viel', 'Wenig', 'Ohne']);
+});
+
+it('finds nothing at an address without a valid id', function (string $path): void {
+    $this->get($path)->assertNotFound();
+})->with(['/abc/infos', '/99999999999999999999/infos', '/1/committee/x', '/1/committee/1/candidate/x']);

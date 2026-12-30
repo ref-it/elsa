@@ -74,11 +74,11 @@
                         <flux:table.row>
                             <flux:table.cell>
                                 <div class="card-header overflow-x-auto">{{ $questions[0][$index] }}</div>
-                                <flux:textarea wire:model="answersDE.{{ $index }}" class="h-24 rounded-t-none! font-mono" />
+                                <x-rich-text wire:model="answersDE.{{ $index }}" class="rounded-t-none! **:data-[slot=content]:min-h-24!" />
                             </flux:table.cell>
                             <flux:table.cell>
                                 <div class="card-header overflow-x-auto">{{ $questions[1][$index] }}</div>
-                                <flux:textarea wire:model="answersEN.{{ $index }}" class="h-24 rounded-t-none! font-mono" />
+                                <x-rich-text wire:model="answersEN.{{ $index }}" class="rounded-t-none! **:data-[slot=content]:min-h-24!" />
                             </flux:table.cell>
                         </flux:table.row>
                     @endforeach

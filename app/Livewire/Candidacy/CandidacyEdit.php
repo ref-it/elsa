@@ -3,7 +3,9 @@
 namespace App\Livewire\Candidacy;
 
 use App\Auth\Realm;
+use App\Rules\RichTextMax;
 use App\Support\CandidatePicture;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -122,27 +124,28 @@ class CandidacyEdit extends Component
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     protected function rules(): array
     {
         return [
             'answersDE' => 'array',
-            'answersDE.*' => 'nullable|string|max:5000',
+            'answersDE.*' => ['nullable', 'string', new RichTextMax(5000)],
             'answersEN' => 'array',
-            'answersEN.*' => 'nullable|string|max:5000',
+            'answersEN.*' => ['nullable', 'string', new RichTextMax(5000)],
         ];
     }
 
     public function render(): View
     {
-        $faculties = DB::table('faculties')->get();
-        $courses = DB::table('courses')->get();
-        $elections = DB::table('elections')->get();
-        $committees = DB::table('committees')->get();
+        $faculties = DB::table('faculties')->orderBy('id')->get();
+        $courses = DB::table('courses')->orderBy('id')->get();
+        $elections = DB::table('elections')->orderBy('id')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
         $lists = DB::table('lists')
             ->where('election', $this->election)
             ->where('committee', $this->committee)
+            ->orderBy('id')
             ->get();
 
         $questions = DB::table('questions')
@@ -169,8 +172,8 @@ class CandidacyEdit extends Component
         $this->validate();
 
         $answers = [];
-        array_push($answers, $this->answersDE);
-        array_push($answers, $this->answersEN);
+        array_push($answers, array_map(RichText::clean(...), $this->answersDE));
+        array_push($answers, array_map(RichText::clean(...), $this->answersEN));
 
         DB::table('candidates')->where('id', $this->id)->update([
             'answers' => json_encode($answers),

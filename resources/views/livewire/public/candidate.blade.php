@@ -87,7 +87,7 @@
                         @if (($answers[1][$i] ?? '') != '')
                             <div class="question-answer-box">
                                 <div>{{ $questions[1][$i] }}</div>
-                                <div>{!! clean(Illuminate\Support\Str::markdown($answers[1][$i]), 'markdown') !!}</div>
+                                <div>{{ App\Support\RichText::toHtml($answers[1][$i]) }}</div>
                             </div>
                             @php
                                 $textExists = true;
@@ -99,7 +99,7 @@
                         @if (($answers[0][$i] ?? '') != '')
                             <div class="question-answer-box">
                                 <div>{{ $questions[0][$i] }}</div>
-                                <div>{!! clean(Illuminate\Support\Str::markdown($answers[0][$i]), 'markdown') !!}</div>
+                                <div>{{ App\Support\RichText::toHtml($answers[0][$i]) }}</div>
                             </div>
                             @php
                                 $textExists = true;

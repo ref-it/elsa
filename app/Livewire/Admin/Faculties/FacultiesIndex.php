@@ -15,7 +15,7 @@ class FacultiesIndex extends Component
 
     public function render(): View
     {
-        $faculties = DB::table('faculties')->paginate(10);
+        $faculties = DB::table('faculties')->orderBy('id')->paginate(10);
 
         return view('livewire.admin.faculties.faculties-index', [
             'faculties' => $faculties,

@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin\Elections;
 
+use App\Rules\RichTextMax;
 use App\Support\AuditLog;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -46,8 +48,8 @@ class ElectionsAdd extends Component
         return [
             'nameDE' => 'required|string|max:255',
             'nameEN' => 'required|string|max:255',
-            'infotextDE' => 'nullable|string|max:10000',
-            'infotextEN' => 'nullable|string|max:10000',
+            'infotextDE' => ['nullable', 'string', new RichTextMax(10000)],
+            'infotextEN' => ['nullable', 'string', new RichTextMax(10000)],
             'public' => 'boolean',
             'candidatesExist' => 'boolean',
             'allVotesCounted' => 'boolean',
@@ -67,8 +69,8 @@ class ElectionsAdd extends Component
         array_push($name, $this->nameEN);
 
         $infotext = [];
-        array_push($infotext, $this->infotextDE);
-        array_push($infotext, $this->infotextEN);
+        array_push($infotext, RichText::clean($this->infotextDE));
+        array_push($infotext, RichText::clean($this->infotextEN));
 
         AuditLog::insert('elections', [
             'name' => json_encode($name),

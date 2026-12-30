@@ -9,6 +9,12 @@ import 'cropperjs';
 // share v1 used for its `autoCropArea`).
 const INITIAL_COVERAGE = 0.8;
 
+// Flux ships its editor with tables switched off, and an editor drops whatever
+// it does not know from the text it is given.
+document.addEventListener('flux:editor', (event) => {
+    ['table', 'tableRow', 'tableHeader', 'tableCell'].forEach((name) => event.detail.enableExtension(name));
+});
+
 document.addEventListener('alpine:init', () => {
     // Wires the cropper elements up to the Livewire component they sit in:
     // the picked file goes into <cropper-image>, the selection comes back

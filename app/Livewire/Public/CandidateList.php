@@ -53,6 +53,7 @@ class CandidateList extends Component
             ->select('id', 'name', 'seats', 'seats_deputy')
             ->where('committee', $committeeID)
             ->where('election', $electionID)
+            ->orderBy('id')
             ->get();
 
         $candidates = DB::table('candidates')

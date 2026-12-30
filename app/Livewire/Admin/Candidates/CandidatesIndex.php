@@ -40,10 +40,10 @@ class CandidatesIndex extends Component
             );
 
         if ($this->lastname != '') {
-            $query->where('lastname', 'like', '%'.$this->lastname.'%');
+            $query->whereLike('lastname', '%'.$this->lastname.'%');
         }
         if ($this->firstname != '') {
-            $query->where('firstname', 'like', '%'.$this->firstname.'%');
+            $query->whereLike('firstname', '%'.$this->firstname.'%');
         }
         if ($this->election != '') {
             $query->where('candidates.election', $this->election);
@@ -55,11 +55,11 @@ class CandidatesIndex extends Component
             $query->where('candidates.committee', $this->committee);
         }
 
-        $candidates = $query->orderBy('candidates.lastname')->paginate(10);
+        $candidates = $query->orderBy('candidates.lastname')->orderBy('candidates.id')->paginate(10);
 
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $faculties = DB::table('faculties')->get();
-        $committees = DB::table('committees')->get();
+        $faculties = DB::table('faculties')->orderBy('id')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.candidates.candidates-index', [
             'elections' => $elections,

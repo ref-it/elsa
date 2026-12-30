@@ -8,33 +8,33 @@
         <div class="grid sm:grid-cols-2 gap-6">
             <flux:field>
                 <flux:label>{{ __('admin.imprintDE') }}</flux:label>
-                <flux:textarea wire:model="imprintDE" class="h-60"></flux:textarea>
+                <x-rich-text wire:model="imprintDE" tables />
             </flux:field>
             <flux:field>
                 <flux:label>{{ __('admin.imprintEN') }}</flux:label>
-                <flux:textarea wire:model="imprintEN" class="h-60"></flux:textarea>
+                <x-rich-text wire:model="imprintEN" tables />
             </flux:field>
         </div>
 
         <div class="mt-6 grid sm:grid-cols-2 gap-6">
             <flux:field>
                 <flux:label>{{ __('admin.privacyPolicyDE') }}</flux:label>
-                <flux:textarea wire:model="privacyDE" class="h-60"></flux:textarea>
+                <x-rich-text wire:model="privacyDE" tables />
             </flux:field>
             <flux:field>
                 <flux:label>{{ __('admin.privacyPolicyEN') }}</flux:label>
-                <flux:textarea wire:model="privacyEN" class="h-60"></flux:textarea>
+                <x-rich-text wire:model="privacyEN" tables />
             </flux:field>
         </div>
 
         <div class="mt-6 grid sm:grid-cols-2 gap-6">
             <flux:field>
                 <flux:label>{{ __('admin.accessibilityStatementDE') }}</flux:label>
-                <flux:textarea wire:model="accessibilityDE" class="h-60"></flux:textarea>
+                <x-rich-text wire:model="accessibilityDE" tables />
             </flux:field>
             <flux:field>
                 <flux:label>{{ __('admin.accessibilityStatementEN') }}</flux:label>
-                <flux:textarea wire:model="accessibilityEN" class="h-60"></flux:textarea>
+                <x-rich-text wire:model="accessibilityEN" tables />
             </flux:field>
         </div>
     </div>

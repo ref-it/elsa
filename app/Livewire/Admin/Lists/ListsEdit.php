@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Lists;
 
 use App\Support\AuditLog;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ class ListsEdit extends Component
     public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.lists.lists-edit', [
             'elections' => $elections,
@@ -84,8 +85,8 @@ class ListsEdit extends Component
         array_push($name, $this->nameEN);
 
         $infotext = [];
-        array_push($infotext, $this->infotextDE);
-        array_push($infotext, $this->infotextEN);
+        array_push($infotext, RichText::clean($this->infotextDE));
+        array_push($infotext, RichText::clean($this->infotextEN));
 
         AuditLog::update('lists', $this->id, [
             'name' => json_encode($name),

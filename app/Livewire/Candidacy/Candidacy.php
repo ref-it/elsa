@@ -106,6 +106,7 @@ class Candidacy extends Component
         $lists = DB::table('lists')
             ->where('election', $this->electionID)
             ->where('committee', $this->committee)
+            ->orderBy('id')
             ->get();
 
         if (count($lists) == 0) {

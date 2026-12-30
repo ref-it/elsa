@@ -348,6 +348,11 @@ main p {
   margin-bottom: 1rem;
 }
 
+/* The editor puts a paragraph into every table cell and list item. */
+main :is(td, th, li) > p:last-child {
+  margin-bottom: 0;
+}
+
 .infotext a {
   @apply border-b-2 border-dotted border-sky-700;
 }

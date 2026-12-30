@@ -15,7 +15,7 @@ class CoursesIndex extends Component
 
     public function render(): View
     {
-        $courses = DB::table('courses')->paginate(10);
+        $courses = DB::table('courses')->orderBy('id')->paginate(10);
 
         return view('livewire.admin.courses.courses-index', [
             'courses' => $courses,

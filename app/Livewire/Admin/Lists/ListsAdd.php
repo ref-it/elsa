@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Lists;
 
 use App\Support\AuditLog;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class ListsAdd extends Component
     public function render(): View
     {
         $elections = DB::table('elections')->orderByDesc('id')->get();
-        $committees = DB::table('committees')->get();
+        $committees = DB::table('committees')->orderBy('id')->get();
 
         return view('livewire.admin.lists.lists-add', [
             'elections' => $elections,
@@ -63,8 +64,8 @@ class ListsAdd extends Component
         $name[] = $this->nameDE;
         $name[] = $this->nameEN;
 
-        $infotext[] = $this->infotextDE;
-        $infotext[] = $this->infotextEN;
+        $infotext[] = RichText::clean($this->infotextDE);
+        $infotext[] = RichText::clean($this->infotextEN);
 
         AuditLog::insert('lists', [
             'name' => json_encode($name),

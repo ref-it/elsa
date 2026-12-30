@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin\Legal;
 
+use App\Rules\RichTextMax;
 use App\Support\AuditLog;
+use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -44,12 +46,12 @@ class LegalTextsEdit extends Component
     protected function rules(): array
     {
         return [
-            'imprintDE' => 'nullable|string|max:20000',
-            'imprintEN' => 'nullable|string|max:20000',
-            'privacyDE' => 'nullable|string|max:20000',
-            'privacyEN' => 'nullable|string|max:20000',
-            'accessibilityDE' => 'nullable|string|max:20000',
-            'accessibilityEN' => 'nullable|string|max:20000',
+            'imprintDE' => ['nullable', 'string', new RichTextMax(20000)],
+            'imprintEN' => ['nullable', 'string', new RichTextMax(20000)],
+            'privacyDE' => ['nullable', 'string', new RichTextMax(20000)],
+            'privacyEN' => ['nullable', 'string', new RichTextMax(20000)],
+            'accessibilityDE' => ['nullable', 'string', new RichTextMax(20000)],
+            'accessibilityEN' => ['nullable', 'string', new RichTextMax(20000)],
         ];
     }
 
@@ -63,16 +65,16 @@ class LegalTextsEdit extends Component
         $this->validate();
 
         $imprint = [];
-        array_push($imprint, $this->imprintDE);
-        array_push($imprint, $this->imprintEN);
+        array_push($imprint, RichText::clean($this->imprintDE));
+        array_push($imprint, RichText::clean($this->imprintEN));
 
         $privacy = [];
-        array_push($privacy, $this->privacyDE);
-        array_push($privacy, $this->privacyEN);
+        array_push($privacy, RichText::clean($this->privacyDE));
+        array_push($privacy, RichText::clean($this->privacyEN));
 
         $accessibility = [];
-        array_push($accessibility, $this->accessibilityDE);
-        array_push($accessibility, $this->accessibilityEN);
+        array_push($accessibility, RichText::clean($this->accessibilityDE));
+        array_push($accessibility, RichText::clean($this->accessibilityEN));
 
         $legalTexts = [
             'imprint' => json_encode($imprint),

@@ -26,7 +26,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: gd, ldap, pdo, pdo_mysql
+          extensions: gd, ldap, mbstring, pdo, pdo_mysql, pdo_pgsql
           coverage: none
 
       - name: Authenticate with the Flux Pro repository
@@ -48,7 +48,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: gd, ldap, pdo, pdo_mysql
+          extensions: gd, ldap, mbstring, pdo, pdo_mysql, pdo_pgsql
           coverage: none
 
       - name: Authenticate with the Flux Pro repository
@@ -61,8 +61,20 @@ jobs:
         run: vendor/bin/rector process --dry-run --no-progress-bar
 
   tests:
-    name: Tests (Pest)
+    name: Tests (Pest, PHP ${{ matrix.php }}, ${{ matrix.database }})
     runs-on: ubuntu-latest
+
+    strategy:
+      # One combination failing says nothing about the others.
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+        database: [mariadb, pgsql]
+        include:
+          - database: mariadb
+            port: 3306
+          - database: pgsql
+            port: 5432
 
     services:
       mariadb:
@@ -78,10 +90,24 @@ jobs:
           --health-timeout=5s
           --health-retries=10
 
+      pgsql:
+        image: postgres:17
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: elsa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U root -d elsa_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     env:
-      DB_CONNECTION: mariadb
+      DB_CONNECTION: ${{ matrix.database }}
       DB_HOST: 127.0.0.1
-      DB_PORT: 3306
+      DB_PORT: ${{ matrix.port }}
       DB_DATABASE: elsa_test
       DB_USERNAME: root
       DB_PASSWORD: root
@@ -92,8 +118,8 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: gd, ldap, pdo, pdo_mysql
+          php-version: ${{ matrix.php }}
+          extensions: gd, ldap, mbstring, pdo, pdo_mysql, pdo_pgsql
           coverage: none
 
       - name: Authenticate with the Flux Pro repository
@@ -111,6 +137,7 @@ jobs:
       # production uses utf8mb4_general_ci, and collation decides how string
       # comparisons and unique indexes behave.
       - name: Match the production collation
+        if: matrix.database == 'mariadb'
         run: php -r "(new PDO('mysql:host=127.0.0.1;port=3306', 'root', 'root'))->exec('ALTER DATABASE elsa_test CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci');"
 
       - name: Set up Node

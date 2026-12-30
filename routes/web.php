@@ -50,6 +50,12 @@ if ($lang) {
     Config::set('app.locale', $lang);
 }
 
+// Ids only, within the range of the column: PostgreSQL answers a comparison
+// with anything else with an error instead of finding nothing.
+Route::pattern('election', '[0-9]{1,18}');
+Route::pattern('committee', '[0-9]{1,18}');
+Route::pattern('id', '[0-9]{1,18}');
+
 // Public Routes
 Route::get('/', [ElectionsController::class, 'forwardToCurrentElection'])->name('home');
 // Route::get('/infos', [ElectionsController::class, 'getInfosForElection']);
