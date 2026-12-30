@@ -8,6 +8,7 @@ return [
     'close' => 'Close',
     'edit' => 'Edit',
     'imprint' => 'Imprint',
+    'infoMenu' => 'Information',
     'login' => 'Login',
     'logout' => 'Logout',
     'privacyPolicy' => 'Privacy policy',

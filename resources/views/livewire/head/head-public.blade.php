@@ -5,6 +5,7 @@
     <div class="flex items-center gap-x-2 ml-auto">
         <livewire:dropdown.election-switch />
         <livewire:dropdown.language-switch />
+        <x-info-dropdown />
 
         <flux:dropdown>
             @if($user)
@@ -25,16 +26,6 @@
                     </div>
                     <flux:navmenu.separator />
                 @endif
-
-                @include('components.info')
-
-                <flux:navmenu.separator />
-
-                <flux:navmenu.item wire:navigate href="{{ route('imprint') }}">{{ __('common.imprint') }}</flux:navmenu.item>
-                <flux:navmenu.item wire:navigate href="{{ route('privacy') }}">{{ __('common.privacyPolicy') }}</flux:navmenu.item>
-                <flux:navmenu.item wire:navigate href="{{ route('accessibility') }}">{{ __('common.accessibility') }}</flux:navmenu.item>
-
-                <flux:navmenu.separator />
 
                 @unless($user)
                     <flux:navmenu.item

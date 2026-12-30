@@ -23,8 +23,6 @@
             </main>
         </div>
 
-        <x-info />
-
         @livewireScripts
         @fluxScripts(['nonce' => $cspNonce ?? null])
     </body>
